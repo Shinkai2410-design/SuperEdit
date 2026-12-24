@@ -545,8 +545,82 @@
         const adjBox = document.getElementById('se-adjust-box'), solidBox = document.getElementById('se-solid-box');
         const zR = document.getElementById('se-zoom-r'), dR = document.getElementById('se-dim-r'), pxR = document.getElementById('se-px-r'), pyR = document.getElementById('se-py-r'), bR = document.getElementById('se-blur-r'), glR = document.getElementById('se-gl-op');
 
-        function renderGallery() {
+        let autoRepoWallpapers = [], repoLoaded = false, repoLoading = false;
+        const REPO_CACHE_KEY = 'superedit_repo_bg_cache_v1';
+
+        function getGithubRepoInfo() {
+            const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+            const seg = location.pathname.split('/').filter(Boolean)[0];
+            if (m && seg) return { owner: m[1], repo: seg };
+            return { owner: 'nishikata2401-cmd', repo: 'SuperEdit' };
+        }
+
+        async function loadAutoRepoWallpapers(force = false) {
+            if (repoLoading) return;
+            const btn = document.getElementById('se-refresh-gal-btn');
+            if (!force) {
+                try {
+                    const cached = JSON.parse(localStorage.getItem(REPO_CACHE_KEY) || 'null');
+                    if (cached && Array.isArray(cached.items) && (Date.now() - cached.ts) < 5 * 60 * 1000) {
+                        autoRepoWallpapers = cached.items;
+                        repoLoaded = true;
+                        drawGalleryItems();
+                        return;
+                    }
+                } catch (_) {}
+            }
+            repoLoading = true;
+            if (btn) btn.textContent = '...';
+            try {
+                const { owner, repo } = getGithubRepoInfo();
+                const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/assets/bg`, {
+                    headers: { Accept: 'application/vnd.github+json' }
+                });
+                if (!res.ok) throw new Error('status ' + res.status);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    autoRepoWallpapers = data
+                        .filter(it => it && it.type === 'file' && /\.(png|jpe?g|webp|gif)$/i.test(it.name))
+                        .map(it => ({
+                            id: 'gh_' + it.name,
+                            name: it.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' '),
+                            url: './assets/bg/' + encodeURIComponent(it.name),
+                            fallbackUrl: it.download_url || ''
+                        }));
+                    try { localStorage.setItem(REPO_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: autoRepoWallpapers })); } catch (_) {}
+                }
+                repoLoaded = true;
+            } catch (_) {
+                // Nếu mạng chặn API hoặc assets/bg chưa có ảnh thì giữ cache cũ (nếu có)
+                try {
+                    const stale = JSON.parse(localStorage.getItem(REPO_CACHE_KEY) || 'null');
+                    if (stale && Array.isArray(stale.items)) autoRepoWallpapers = stale.items;
+                } catch (__) {}
+            } finally {
+                repoLoading = false;
+                if (btn) btn.textContent = '↻';
+                drawGalleryItems();
+            }
+        }
+
+        function drawGalleryItems() {
             gal.innerHTML = '';
+            // Thêm nút ↻ Làm mới kho ảnh cạnh nút Màu đơn sắc
+            const solidBtn = document.getElementById('se-mode-solid-btn');
+            if (solidBtn && !document.getElementById('se-refresh-gal-btn')) {
+                const holder = document.createElement('div');
+                holder.className = 'flex items-center gap-1';
+                const rBtn = document.createElement('button');
+                rBtn.type = 'button'; rBtn.id = 'se-refresh-gal-btn';
+                rBtn.title = 'Tải lại danh sách ảnh từ thư mục assets/bg trên GitHub';
+                rBtn.className = 'px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold cursor-pointer';
+                rBtn.textContent = '↻';
+                rBtn.onclick = () => loadAutoRepoWallpapers(true);
+                solidBtn.parentElement.insertBefore(holder, solidBtn);
+                holder.appendChild(rBtn);
+                holder.appendChild(solidBtn);
+            }
+
             BUILTIN_PRESETS.forEach(p => {
                 const b = document.createElement('button'); b.type = 'button';
                 b.className = 'se-theme-chip p-1.5 rounded-xl border border-white/15 bg-black/45 text-left flex flex-col gap-1 cursor-pointer';
@@ -555,16 +629,38 @@
                 b.onclick = () => { cfg.mode = 'preset'; cfg.presetId = p.id; cfg.zoom = 100; cfg.posX = 50; cfg.posY = 50; cfg.blur = 0; cfg.dim = 10; applyTheme(); syncPop(); };
                 gal.appendChild(b);
             });
-            REPO_WALLPAPERS.forEach(rw => {
+
+            // Gộp ảnh tự quét từ assets/bg/ + danh sách thủ công (không trùng lặp)
+            const seen = new Set();
+            const allRepo = [...autoRepoWallpapers, ...REPO_WALLPAPERS].filter(rw => {
+                if (!rw || !rw.url || seen.has(rw.url)) return false;
+                seen.add(rw.url); return true;
+            });
+
+            allRepo.forEach(rw => {
                 const b = document.createElement('button'); b.type = 'button';
                 b.className = 'se-theme-chip p-1.5 rounded-xl border border-white/15 bg-black/45 text-left flex flex-col gap-1 cursor-pointer';
                 b.dataset.selected = (cfg.mode === 'repo' && cfg.repoId === rw.id) ? 'true' : 'false';
-                b.innerHTML = `<img src="${rw.url}" alt="" class="w-full h-7 object-cover rounded-lg border border-white/20"><span class="text-[10px] font-bold text-white truncate">${rw.name}</span>`;
+                b.innerHTML = `<img src="${rw.url}" alt="" loading="lazy" class="w-full h-7 object-cover rounded-lg border border-white/20"><span class="text-[10px] font-bold text-white truncate">${rw.name}</span>`;
                 b.onclick = async () => {
-                    try { const im = repoImgCache.get(rw.id) || await loadImg(rw.url); repoImgCache.set(rw.id, im); cfg.mode = 'repo'; cfg.repoId = rw.id; applyTheme(); syncPop(); } catch (_) {}
+                    try {
+                        let im = repoImgCache.get(rw.id);
+                        if (!im) {
+                            try { im = await loadImg(rw.url); }
+                            catch (_) { if (rw.fallbackUrl) im = await loadImg(rw.fallbackUrl); else throw _; }
+                            repoImgCache.set(rw.id, im);
+                        }
+                        cfg.mode = 'repo'; cfg.repoId = rw.id; cfg.repoUrl = rw.url;
+                        applyTheme(); syncPop();
+                    } catch (_) {}
                 };
                 gal.appendChild(b);
             });
+        }
+
+        function renderGallery() {
+            drawGalleryItems();
+            if (!repoLoaded && !repoLoading) loadAutoRepoWallpapers(false);
         }
 
         function syncPop() {
@@ -666,8 +762,9 @@
                 try { uploadImg = await loadImg(uploadActiveUrl); applyTheme(); } catch(_) {}
             } else { cfg.mode = 'preset'; applyTheme(); }
         } else if (cfg.mode === 'repo' && cfg.repoId) {
-            const rw = REPO_WALLPAPERS.find(x => x.id === cfg.repoId);
-            if (rw) try { const im = await loadImg(rw.url); repoImgCache.set(rw.id, im); applyTheme(); } catch(_) { cfg.mode = 'preset'; applyTheme(); }
+            const url = cfg.repoUrl || (REPO_WALLPAPERS.find(x => x.id === cfg.repoId) || {}).url;
+            if (url) try { const im = await loadImg(url); repoImgCache.set(cfg.repoId, im); applyTheme(); } catch(_) { cfg.mode = 'preset'; applyTheme(); }
+            else { cfg.mode = 'preset'; applyTheme(); }
         }
     })();
 })();
