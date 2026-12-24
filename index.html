@@ -110,7 +110,7 @@
         <div class="w-full max-w-none flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center space-x-2.5">
                 <div id="se-nav-logo-box" title="Nhấn để chọn ảnh bé Chibi làm Icon & Logo" class="w-9 h-9 rounded-xl bg-black/35 border border-white/25 p-0.5 flex items-center justify-center overflow-hidden shadow-lg shrink-0 cursor-pointer hover:scale-105 transition-transform">
-                    <img id="se-logo-img" src="./assets/icon.png">
+                    <img id="se-logo-img" src="./assets/icon.png" alt="SuperEdit" class="w-full h-full object-contain rounded-lg">
                 </div>
                 <div class="flex items-baseline space-x-2">
                     <span id="se-brand-wordmark" class="text-xl sm:text-[22px] font-extrabold tracking-tight">SuperEdit</span>
@@ -619,7 +619,7 @@
         const liteBtn = el('button', { type: 'button', className: 'se-tool', innerHTML: '⚡ <span>Chế độ mượt</span>' });
         bar.append(liteBtn); const themeWrap = $('se-theme-btn')?.parentElement; if (themeWrap) bar.append(themeWrap);
         nav.id = 'se-nav-row'; nav.append(bar);
-        let lite = false; try { const v = localStorage.getItem('se_lite'); lite = v === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1'; } catch (_) {}
+        lite = v === '1'; } catch (_) {}
         const setLite = v => { lite = v; root.classList.toggle('se-lite', v); liteBtn.setAttribute('aria-pressed', v); try { localStorage.setItem('se_lite', v ? '1' : '0'); } catch (_) {} };
         setLite(lite); liteBtn.onclick = () => setLite(!lite);
 
@@ -1183,6 +1183,7 @@
             window.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();depth=0;hideO();const h=SuiteCoordinator.handlers[SuiteCoordinator.activeTool];if(e.dataTransfer.files.length&&h)h.handleDrop(e.dataTransfer.files);});
             const h=(window.location.hash||'').replace('#','').trim();switchTool(views[h]?h:'patcher');
         })();
-<script src="./assets/bg-studio.js"></script>
+    </script>
+    <script src="./assets/bg-studio.js"></script>
 </body>
 </html>
