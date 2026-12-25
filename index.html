@@ -734,7 +734,9 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
                 const MSG = "'MS Gothic', 'ＭＳ ゴシック', 'Noto Sans JP', sans-serif";
                 const hasMSG = ['serif','sans-serif'].some(f => { mCtx.font = `40px ${f}`; const a = mCtx.measureText('mmmiiiWWW...').width; mCtx.font = `40px 'MS Gothic', ${f}`; return mCtx.measureText('mmmiiiWWW...').width !== a; });
-                const DEF_FONT = hasMSG ? MSG : FONT_JP;
+                let DEF_FONT = FONT_JP;
+                try { DEF_FONT = localStorage.getItem('se_font') || FONT_JP; } catch (_) {}
+                $('p_et-font').addEventListener('change', () => { DEF_FONT = $('p_et-font').value; try { localStorage.setItem('se_font', DEF_FONT); } catch (_) {} });
                 const baseOf = te => (/MS /.test(te.font) || (+te.weight || 400) <= 550) ? 400 : 700;
                 let keepBg = 'solid';
                 try { keepBg = localStorage.getItem('se_bgmode') || 'solid'; } catch (_) {}
@@ -759,12 +761,17 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     }
                     return { stroke: 2 * area / (per || 1) / 4, soft: mid / (per || 1) };
                 }
-                // Làm mờ kiểu ảnh nén: thu nhỏ rồi phóng lại. Mức 0..2 = thanh Mềm
+                // Làm mềm mép chữ bằng nhòe Gauss (mịn, không gãy cạnh). Mức 0..2 = thanh Mềm
+                const canFilter = 'filter' in mCtx;
                 function degrade(src, w, h, soft) {
-                    const k = 1 + soft * 1.5, lo = mk('canvas'); lo.width = Math.max(1, Math.round(w / k)); lo.height = Math.max(1, Math.round(h / k));
-                    const x = lo.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, lo.width, lo.height);
+                    let cur = src;
+                    while (cur.width > w * 2) { const half = mk('canvas'); half.width = Math.ceil(cur.width / 2); half.height = Math.ceil(cur.height / 2); half.getContext('2d').drawImage(cur, 0, 0, half.width, half.height); cur = half; }
+                    const k = 1 + soft * (canFilter ? 0.15 : 0.6), lo = mk('canvas'); lo.width = Math.max(1, Math.round(w / k)); lo.height = Math.max(1, Math.round(h / k));
+                    const x = lo.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, lo.width, lo.height);
                     const out = mk('canvas'); out.width = Math.round(w); out.height = Math.round(h);
-                    const y = out.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(lo, 0, 0, out.width, out.height);
+                    const y = out.getContext('2d'); y.imageSmoothingQuality = 'high';
+                    if (canFilter && soft > 0) y.filter = `blur(${soft * 0.85}px)`;
+                    y.drawImage(lo, 0, 0, out.width, out.height);
                     return out;
                 }
                 // Bề rộng trung bình (px) của mép chữ, từ nền đến lõi nét
@@ -835,7 +842,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     mCtx.font = `${te.weight} 100px ${te.font}`;
                     const m = mCtx.measureText(refOf(te.text)), h = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 90;
                     const inkH = te.ink ? te.ink.h * te.rect.h : te.rect.h * 0.75;
-                    te.size = Math.max(6, Math.min(260, Math.round(inkH * 100 / h * 2) / 2));
+                    te.size = Math.max(6, Math.min(260, Math.round(inkH * 93 / h * 2) / 2)); // trừ phần mép bị nhòe
                 }
 
                 // Nội suy nền: tìm mảng ảnh xung quanh giống nhất để vẽ lại chỗ có chữ
@@ -914,7 +921,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if (r <= l) { l = 0; t = rh*0.15; r = rw; b = rh*0.85; }
                     const inkH = b - t, size = inkH * 1.08;
                     const st = strokeStats(toMask(alpha, rw, rh)), ref = matchSoftness(size, edgeWidth(alpha, rw, rh));
-                    const wt = String(Math.max(300, Math.min(600, Math.round((400 + 0.6 * (st.stroke - ref.stroke) / (size * 0.00013)) / 5) * 5)));
+                    const wt = String(Math.max(300, Math.min(500, Math.round((400 + 0.3 * (st.stroke - ref.stroke) / (size * 0.00013)) / 5) * 5)));
                     const color = col[0].length ? rgbHex(...col.map(med)) : '#111111';
                     const blur = ref.soft;
                     return { home: { x: rx, y: ry, w: rw, h: rh }, ink: { x: l / rw, y: t / rh, h: inkH / rh }, color, wt, blur, bg: rgbHex(...bg), cropUrl: c.toDataURL('image/png'), found: col[0].length > 0 && peak > 40 };
