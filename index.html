@@ -738,26 +738,60 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     window.document.fonts.addEventListener('loadingdone', () => { if (getView()) renderCanvas(); });
                 }
 
-                // Số đo nét chữ từ bản đồ độ đậm (0..1): độ dày nét và độ nhòe viền
-                function strokeStats(a, w, h) {
+                // Số đo nét chữ: phóng 4 lần rồi lấy ngưỡng 50% để không bị nhòe làm sai độ đậm
+                function strokeStats(src) {
+                    const c = mk('canvas'); c.width = src.width * 4; c.height = src.height * 4;
+                    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, c.width, c.height);
+                    const d = x.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+                    const on = (u, v) => (u >= 0 && v >= 0 && u < W && v < H && d[(v*W+u)*4+3] > 127) ? 1 : 0;
                     let area = 0, per = 0, mid = 0;
-                    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : a[y*w+x];
-                    for (let y = -1; y < h; y++) for (let x = -1; x < w; x++) {
-                        const v = at(x, y); area += v;
-                        per += Math.abs(v - at(x+1, y)) + Math.abs(v - at(x, y+1));
-                        if (v > 0.2 && v < 0.8) mid++;
+                    for (let v = -1; v < H; v++) for (let u = -1; u < W; u++) {
+                        const p = on(u, v); area += p; per += Math.abs(p - on(u+1, v)) + Math.abs(p - on(u, v+1));
+                        if (u >= 0 && v >= 0) { const a = d[(v*W+u)*4+3]; if (a > 50 && a < 205) mid++; }
                     }
-                    return { stroke: 2 * area / (per || 1), soft: mid / (per || 1) };
+                    return { stroke: 2 * area / (per || 1) / 4, soft: mid / (per || 1) };
                 }
-                // Vẽ chữ mẫu cùng chiều cao với chữ gốc để so độ dày
-                function refStats(weight, height) {
-                    mCtx.font = `${weight} 100px ${FONT_JP}`;
-                    const m = mCtx.measureText('水道工事'), size = 100 * height / ((m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 90);
+                function refStats(size) {
                     const c = mk('canvas'); c.width = Math.ceil(size * 4.4) + 4; c.height = Math.ceil(size * 1.4) + 4;
-                    const x = c.getContext('2d', { willReadFrequently: true }); x.font = `${weight} ${size}px ${FONT_JP}`; x.fillText('水道工事', 2, size * 1.05);
-                    const d = x.getImageData(0, 0, c.width, c.height).data, a = new Float32Array(c.width * c.height);
-                    for (let i = 0; i < a.length; i++) a[i] = d[i*4+3] / 255;
-                    return strokeStats(a, c.width, c.height);
+                    const x = c.getContext('2d'); x.font = `400 ${size}px ${FONT_JP}`; x.fillText('水道工事', 2, size * 1.05);
+                    return strokeStats(c);
+                }
+
+                // Ô Độ đậm: danh sách 100–1000, thanh kéo nấc 5, nút bấm giữ
+                const wSel = $('p_et-weight');
+                wSel.innerHTML = [100,200,300,400,500,600,700,800,900,1000].map(v => `<option value="${v}">${v}</option>`).join('') + '<option data-custom hidden></option>';
+                const wRow = mk('div'); wRow.className = 'flex items-center gap-1.5';
+                wRow.innerHTML = '<span class="text-[9px] uppercase text-zinc-400">Đậm</span><button type="button" data-d="-5" aria-label="Mảnh hơn" class="px-2 rounded bg-white/10 text-white">−</button><input type="range" min="100" max="1000" step="5" value="400" aria-label="Độ đậm" class="flex-1 min-w-0"><button type="button" data-d="5" aria-label="Đậm hơn" class="px-2 rounded bg-white/10 text-white">+</button><span class="font-mono text-[11px] text-white w-8 text-right">400</span>';
+                wSel.closest('.grid').after(wRow);
+                const wRange = wRow.querySelector('input'), wLabel = wRow.lastElementChild;
+                function showWeight(v) {
+                    const custom = wSel.querySelector('[data-custom]');
+                    if (+v % 100) { custom.value = custom.textContent = v; }
+                    wSel.value = String(v); wRange.value = v; wLabel.textContent = v;
+                }
+                function setWeight(v) { showWeight(Math.max(100, Math.min(1000, v))); wSel.dispatchEvent(new Event('change')); }
+                wRange.addEventListener('input', () => setWeight(+wRange.value));
+                wRow.querySelectorAll('button').forEach(btn => {
+                    let wait, loop;
+                    const step = () => setWeight(+wRange.value + +btn.dataset.d);
+                    const stop = () => { clearTimeout(wait); clearInterval(loop); };
+                    btn.addEventListener('pointerdown', e => { if (e.button) return; stop(); step(); wait = setTimeout(() => loop = setInterval(step, 70), 350); });
+                    ['pointerup','pointerleave','pointercancel'].forEach(n => btn.addEventListener(n, stop));
+                    btn.addEventListener('click', e => { if (!e.detail) step(); });
+                });
+
+                // Vẽ chữ với độ đậm liên tục: viền thêm để đậm hơn, gọt mép để mảnh hơn
+                function paintGlyphs(ctx, te, glyphs, asc) {
+                    const S = 3, pad = Math.ceil(te.size * 0.25), last = glyphs[glyphs.length - 1];
+                    const wt = +te.weight || 400, base = wt > 550 ? 700 : 400, extra = (wt - base) * te.size * 0.00013;
+                    const font = `${base} ${te.size}px ${te.font}`; mCtx.font = font;
+                    const width = last[1] + mCtx.measureText(last[0]).width;
+                    const c = mk('canvas'); c.width = Math.ceil((width + pad * 2) * S); c.height = Math.ceil((te.size * 1.5 + pad * 2) * S);
+                    const x = c.getContext('2d'); x.scale(S, S); x.font = font; x.fillStyle = x.strokeStyle = te.color; x.lineJoin = 'round';
+                    const by = pad + asc;
+                    glyphs.forEach(([g, at]) => x.fillText(g, pad + at, by));
+                    if (extra) { x.globalCompositeOperation = extra > 0 ? 'source-over' : 'destination-out'; x.strokeStyle = extra > 0 ? te.color : '#000'; x.lineWidth = Math.abs(extra); glyphs.forEach(([g, at]) => x.strokeText(g, pad + at, by)); }
+                    ctx.drawImage(c, -pad, -by, c.width / S, c.height / S);
                 }
 
                 function fitTextToBox(te) {
@@ -839,17 +873,19 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     for (let i = 0; i < dist.length; i++) {
                         alpha[i] = dist[i] < peak * 0.15 ? 0 : Math.min(1, dist[i] / peak);
                         if (alpha[i] > 0.45) { const u = i % rw, v = i / rw | 0; l = Math.min(l, u); t = Math.min(t, v); r = Math.max(r, u+1); b = Math.max(b, v+1); }
-                        if (alpha[i] > 0.85) for (let k = 0; k < 3; k++) col[k].push(p[i*4+k]);
+                        if (dist[i] >= Math.max(peak * 0.9, strong[Math.floor(strong.length * 0.05)])) for (let k = 0; k < 3; k++) col[k].push(p[i*4+k]);
                     }
                     if (r <= l) { l = 0; t = rh*0.15; r = rw; b = rh*0.85; }
-                    const inkH = b - t, st = strokeStats(alpha, rw, rh);
-                    let wt = '400', gap = Infinity, soft = st.soft;
-                    [300,400,500,700,900].forEach(w => { const s = refStats(w, inkH), g = Math.abs(s.stroke - st.stroke); if (g < gap) { gap = g; wt = String(w); soft = s.soft; } });
+                    const inkH = b - t, mask = mk('canvas'); mask.width = rw; mask.height = rh;
+                    const md = mask.getContext('2d').createImageData(rw, rh);
+                    alpha.forEach((v, i) => md.data[i*4+3] = v * 255); mask.getContext('2d').putImageData(md, 0, 0);
+                    const size = inkH * 1.08, st = strokeStats(mask), ref = refStats(size);
+                    const wt = String(Math.max(300, Math.min(700, Math.round((400 + 0.4 * (st.stroke - ref.stroke) / (size * 0.00013)) / 5) * 5))), soft = ref.soft;
                     const color = col[0].length ? rgbHex(...col.map(med)) : '#111111';
                     const home = { x: rx, y: ry, w: rw, h: rh };
                     const layer = { id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), rect: { ...home }, home, ink: { x: l / rw, y: t / rh, h: inkH / rh },
                         text: '', font: FONT_JP, weight: wt, size: 18, autoFit: true, spacing: 0, scaleX: 100, color, strokeOn: false, strokeColor: '#000000', strokeW: 2,
-                        bgMode: 'inpaint', bgColor: rgbHex(...bg), blur: Math.round(Math.max(0, Math.min(1.2, (st.soft - soft) * 1.5)) * 10) / 10, opacity: 100, rot: 0, noiseStd: 0, cropUrl: c.toDataURL('image/png'),
+                        bgMode: 'solid', bgColor: rgbHex(...bg), blur: Math.round(Math.max(0, Math.min(0.4, (st.soft - soft) * 0.5)) * 10) / 10, opacity: 100, rot: 0, noiseStd: 0, cropUrl: c.toDataURL('image/png'),
                         inpaintCanvas: null, patch: buildBgPatch(dw, home, 'inpaint', '', 0, true) };
                     fitTextToBox(layer); return layer;
                 }
@@ -862,7 +898,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if (te.text) {
                         ctx.save(); ctx.globalAlpha = Math.max(0.05, Math.min(1, te.opacity / 100));
                         if (te.blur > 0) ctx.filter = `blur(${te.blur}px)`;
-                        ctx.font = `${te.weight} ${te.size}px ${te.font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = te.color;
+                        ctx.font = `${(+te.weight || 400) > 550 ? 700 : 400} ${te.size}px ${te.font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = te.color;
                         const chs = Array.from(te.text), sp = +te.spacing || 0, widths = chs.map(ch => ctx.measureText(ch).width);
                         const total = (sp ? widths.reduce((a, b) => a + b, 0) + sp * (chs.length - 1) : ctx.measureText(te.text).width);
                         const left = x + te.ink.x * w, asc = ctx.measureText(refOf(te.text)).actualBoundingBoxAscent;
@@ -870,12 +906,14 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                         if (te.autoFit && total * kx > x + w - left) kx = Math.max(kx * 0.7, (x + w - left) / total);
                         ctx.translate(x + w/2, y + h/2); ctx.rotate(te.rot * Math.PI / 180); ctx.translate(-w/2, -h/2);
                         ctx.translate(te.ink.x * w, te.ink.y * h + asc); ctx.scale(kx, 1);
-                        const put = (s, at) => { const inset = ctx.measureText(chs[0]).actualBoundingBoxLeft; at += inset;
-                            if (te.strokeOn && te.strokeW > 0) { ctx.lineJoin = 'round'; ctx.lineWidth = te.strokeW; ctx.strokeStyle = te.strokeColor; ctx.strokeText(s, at, 0); } ctx.fillText(s, at, 0); };
-                        if (!sp) put(te.text, 0); else { let cx = 0; chs.forEach((ch, i) => { put(ch, cx); cx += widths[i] + sp; }); }
+                        const inset = ctx.measureText(chs[0]).actualBoundingBoxLeft, glyphs = [];
+                        if (!sp) glyphs.push([te.text, inset]); else { let cx = inset; chs.forEach((ch, i) => { glyphs.push([ch, cx]); cx += widths[i] + sp; }); }
+                        if (te.strokeOn && te.strokeW > 0) { ctx.lineJoin = 'round'; ctx.lineWidth = te.strokeW; ctx.strokeStyle = te.strokeColor; glyphs.forEach(([g, at]) => ctx.strokeText(g, at, 0)); }
+                        paintGlyphs(ctx, te, glyphs, asc);
                         ctx.restore();
                     }
                     if (isSel) {
+                        showWeight(+te.weight || 400);
                         const ds = Math.max(0.25, state.customZoom || 1), lw = Math.max(0.4, 0.8 / ds), hs = Math.max(3, Math.min(7, 5 / ds));
                         ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = lw; ctx.setLineDash([4/ds, 3/ds]); ctx.strokeRect(x, y, w, h); ctx.restore();
                         Object.values(getHandles(te.rect)).forEach(pt => { ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = lw; ctx.fillRect(pt.x-hs/2, pt.y-hs/2, hs, hs); ctx.strokeRect(pt.x-hs/2, pt.y-hs/2, hs, hs); ctx.restore(); });
