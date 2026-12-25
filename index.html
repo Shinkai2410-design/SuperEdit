@@ -732,6 +732,14 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 const mCtx = mk('canvas').getContext('2d');
                 const FONT_JP = "'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif";
                 const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
+                const MSG = "'MS Gothic', 'ＭＳ ゴシック', 'Noto Sans JP', sans-serif";
+                const hasMSG = ['serif','sans-serif'].some(f => { mCtx.font = `40px ${f}`; const a = mCtx.measureText('mmmiiiWWW...').width; mCtx.font = `40px 'MS Gothic', ${f}`; return mCtx.measureText('mmmiiiWWW...').width !== a; });
+                const DEF_FONT = hasMSG ? MSG : FONT_JP;
+                const baseOf = te => (/MS /.test(te.font) || (+te.weight || 400) <= 550) ? 400 : 700;
+                let keepBg = 'solid';
+                try { keepBg = localStorage.getItem('se_bgmode') || 'solid'; } catch (_) {}
+                $('p_et-bgmode').addEventListener('change', () => { keepBg = $('p_et-bgmode').value; try { localStorage.setItem('se_bgmode', keepBg); } catch (_) {} });
+                const msOpt = mk('option'); msOpt.value = MSG; msOpt.textContent = hasMSG ? 'MS Gothic (bảng công trình)' : 'MS Gothic (máy chưa cài)'; $('p_et-font').prepend(msOpt);
                 const refOf = t => CJK.test(t || '水') ? '水' : '0H';
                 if (window.document.fonts) {
                     [300,400,500,700,900].forEach(w => window.document.fonts.load(`${w} 40px 'Noto Sans JP'`, '多摩水道工事0123H').catch(()=>{}));
@@ -753,7 +761,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 }
                 function refStats(size) {
                     const c = mk('canvas'); c.width = Math.ceil(size * 4.4) + 4; c.height = Math.ceil(size * 1.4) + 4;
-                    const x = c.getContext('2d'); x.font = `400 ${size}px ${FONT_JP}`; x.fillText('水道工事', 2, size * 1.05);
+                    const x = c.getContext('2d'); x.font = `400 ${size}px ${DEF_FONT}`; x.fillText('水道工事', 2, size * 1.05);
                     return strokeStats(c);
                 }
 
@@ -783,7 +791,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 // Vẽ chữ với độ đậm liên tục: viền thêm để đậm hơn, gọt mép để mảnh hơn
                 function paintGlyphs(ctx, te, glyphs, asc) {
                     const S = 3, pad = Math.ceil(te.size * 0.25), last = glyphs[glyphs.length - 1];
-                    const wt = +te.weight || 400, base = wt > 550 ? 700 : 400, extra = (wt - base) * te.size * 0.00013;
+                    const wt = +te.weight || 400, base = baseOf(te), extra = (wt - base) * te.size * 0.00013;
                     const font = `${base} ${te.size}px ${te.font}`; mCtx.font = font;
                     const width = last[1] + mCtx.measureText(last[0]).width;
                     const c = mk('canvas'); c.width = Math.ceil((width + pad * 2) * S); c.height = Math.ceil((te.size * 1.5 + pad * 2) * S);
@@ -858,7 +866,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     return out;
                 }
 
-                function analyzeText(it, rect) {
+                function measureInk(it, rect) {
                     const dw = getBaseDw(it), rx = Math.max(0, Math.round(rect.x)), ry = Math.max(0, Math.round(rect.y));
                     const rw = Math.max(8, Math.min(it.width - rx, Math.round(rect.w))), rh = Math.max(8, Math.min(it.height - ry, Math.round(rect.h)));
                     const c = mk('canvas'); c.width = rw; c.height = rh;
@@ -882,13 +890,52 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     const size = inkH * 1.08, st = strokeStats(mask), ref = refStats(size);
                     const wt = String(Math.max(300, Math.min(700, Math.round((400 + 0.4 * (st.stroke - ref.stroke) / (size * 0.00013)) / 5) * 5))), soft = ref.soft;
                     const color = col[0].length ? rgbHex(...col.map(med)) : '#111111';
-                    const home = { x: rx, y: ry, w: rw, h: rh };
-                    const layer = { id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), rect: { ...home }, home, ink: { x: l / rw, y: t / rh, h: inkH / rh },
-                        text: '', font: FONT_JP, weight: wt, size: 18, autoFit: true, spacing: 0, scaleX: 100, color, strokeOn: false, strokeColor: '#000000', strokeW: 2,
-                        bgMode: 'solid', bgColor: rgbHex(...bg), blur: Math.round(Math.max(0, Math.min(0.4, (st.soft - soft) * 0.5)) * 10) / 10, opacity: 100, rot: 0, noiseStd: 0, cropUrl: c.toDataURL('image/png'),
-                        inpaintCanvas: null, patch: buildBgPatch(dw, home, 'inpaint', '', 0, true) };
+                    const blur = Math.round(Math.max(0, Math.min(0.4, (st.soft - soft) * 0.5)) * 10) / 10;
+                    return { home: { x: rx, y: ry, w: rw, h: rh }, ink: { x: l / rw, y: t / rh, h: inkH / rh }, color, wt, blur, bg: rgbHex(...bg), cropUrl: c.toDataURL('image/png'), found: col[0].length > 0 && peak > 40 };
+                }
+
+                function analyzeText(it, rect) {
+                    const m = measureInk(it, rect);
+                    const layer = { id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), rect: { ...m.home }, home: m.home, ink: m.ink,
+                        text: '', font: DEF_FONT, weight: m.wt, size: 18, autoFit: true, spacing: 0, scaleX: 100, color: m.color, strokeOn: false, strokeColor: '#000000', strokeW: 2,
+                        bgMode: keepBg, bgColor: m.bg, blur: m.blur, opacity: 100, rot: 0, noiseStd: 0, cropUrl: m.cropUrl,
+                        inpaintCanvas: null, patch: buildBgPatch(getBaseDw(it), m.home, 'inpaint', '', 0, true) };
                     fitTextToBox(layer); return layer;
                 }
+
+                // Nút Lấy nét chữ: quét một chữ mẫu rồi áp màu, độ đậm, độ nhòe cho lớp đang sửa
+                const pickBtn = mk('button'); pickBtn.type = 'button';
+                pickBtn.className = 'w-full rounded-lg px-2 py-1.5 text-[11px] font-semibold text-amber-200 bg-white/10 hover:bg-white/20 border border-amber-400/35';
+                $('p_et-bgmode').closest('.cinema-subcard').before(pickBtn);
+                const marquee = mk('div'); marquee.style.cssText = 'position:fixed;z-index:60;pointer-events:none;border:1px dashed #38bdf8;background:rgba(56,189,248,.15);display:none';
+                rootEl.appendChild(marquee);
+                let armed = false, from = null;
+                function arm(on) { armed = on; from = null; marquee.style.display = 'none'; pickBtn.textContent = on ? 'Kéo quanh chữ mẫu… (Esc để hủy)' : '🎯 Lấy nét chữ'; pickBtn.setAttribute('aria-pressed', on); }
+                arm(false);
+                pickBtn.addEventListener('click', () => arm(!armed));
+                const toImage = e => { const cv = $('p_editor-canvas'), r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(cv.width, (e.clientX - r.left) * cv.width / r.width)), y: Math.max(0, Math.min(cv.height, (e.clientY - r.top) * cv.height / r.height)) }; };
+                $('p_canvas-stage').addEventListener('mousedown', e => {
+                    if (armed && (state.toolMode !== 'edittext' || !getActiveText())) arm(false);
+                    if (!armed || e.button !== 0) return;
+                    e.preventDefault(); e.stopPropagation(); from = { x: e.clientX, y: e.clientY, p: toImage(e) };
+                }, true);
+                window.addEventListener('mousemove', e => {
+                    if (!from) return;
+                    Object.assign(marquee.style, { display: 'block', left: Math.min(from.x, e.clientX) + 'px', top: Math.min(from.y, e.clientY) + 'px', width: Math.abs(e.clientX - from.x) + 'px', height: Math.abs(e.clientY - from.y) + 'px' });
+                });
+                window.addEventListener('mouseup', e => {
+                    if (!from) return;
+                    const a = from.p, b = toImage(e), te = getActiveText(), v = getView(); arm(false);
+                    const box = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+                    if (!te || !v || box.w < 8 || box.h < 8) return toast('Hãy kéo khung bao quanh một chữ mẫu.');
+                    const m = measureInk(v, box);
+                    if (!m.found) return toast('Không thấy nét chữ trong khung.', 'error');
+                    pushUndo(v);
+                    const cur = v.textLayers.find(l => l.id === te.id);
+                    Object.assign(cur, { color: m.color, weight: m.wt, blur: m.blur, opacity: 100 });
+                    syncEtUI(); refreshEdit(v); toast(`Đã lấy nét: ${m.color.toUpperCase()} • đậm ${m.wt} • nhòe ${m.blur}`, 'success');
+                });
+                window.addEventListener('keydown', e => { if (armed && e.key === 'Escape') { e.stopImmediatePropagation(); arm(false); } }, true);
 
                 function drawTextLayer(ctx, te, isSel = false) {
                     if (!te) return;
@@ -898,7 +945,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if (te.text) {
                         ctx.save(); ctx.globalAlpha = Math.max(0.05, Math.min(1, te.opacity / 100));
                         if (te.blur > 0) ctx.filter = `blur(${te.blur}px)`;
-                        ctx.font = `${(+te.weight || 400) > 550 ? 700 : 400} ${te.size}px ${te.font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = te.color;
+                        ctx.font = `${baseOf(te)} ${te.size}px ${te.font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = te.color;
                         const chs = Array.from(te.text), sp = +te.spacing || 0, widths = chs.map(ch => ctx.measureText(ch).width);
                         const total = (sp ? widths.reduce((a, b) => a + b, 0) + sp * (chs.length - 1) : ctx.measureText(te.text).width);
                         const left = x + te.ink.x * w, asc = ctx.measureText(refOf(te.text)).actualBoundingBoxAscent;
