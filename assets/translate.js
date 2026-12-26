@@ -77,7 +77,6 @@
         <div class="${card}">
           <span id="t_lbl_right" class="text-xs font-bold text-zinc-200">Tiếng Việt</span>
           <textarea id="t_vi" rows="12" class="${area}" aria-label="Khung bên phải" placeholder="Gõ tiếng Việt rồi bấm nút ⇄ để dịch sang tiếng Nhật…"></textarea>
-          <div id="t_sources" class="hidden flex-wrap gap-1.5 pt-1"></div>
           <div class="flex gap-2">
             <button type="button" id="t_copy_vi" class="${btn}">Sao chép</button>
             <button type="button" id="t_clear_vi" class="${btn}">Xóa</button>
@@ -88,17 +87,21 @@
       <div class="${card} !flex-row flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="t_learn" class="${btn}">Lưu bản sửa làm mẫu</button>
-          <label id="t_web_wrap" class="hidden items-center gap-1.5 text-xs text-zinc-200 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-white/[0.07] border border-white/15" title="Google chỉ mở tìm kiếm trực tiếp trên Gemini 3 cho API key trả phí (Paid Tier)">
-            <input type="checkbox" id="t_web" class="accent-red-500 cursor-pointer">
-            <span>Tìm Google (cần key trả phí)</span>
-          </label>
+          <div id="t_depth_wrap" class="hidden items-center gap-2">
+            <label for="t_depth" class="text-xs text-zinc-300 whitespace-nowrap">Mức độ trả lời:</label>
+            <select id="t_depth" aria-label="Mức độ trả lời chuyên sâu" class="cinema-input rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="basic">Cơ bản</option>
+              <option value="medium">Trung bình</option>
+              <option value="deep">Chuyên sâu</option>
+            </select>
+          </div>
           <span class="text-[11px] text-zinc-400 hidden sm:inline">Mẹo: Ctrl + Enter để gửi nhanh</span>
         </div>
         <span id="t_status" role="status" class="text-xs text-zinc-300"></span>
       </div>
 
       <details id="t_refs" class="hidden ${card}">
-        <summary class="text-xs font-bold text-zinc-200 cursor-pointer">Nguồn web uy tín chuyên ngành cấp nước Nhật Bản (AI ưu tiên tham khảo)</summary>
+        <summary class="text-xs font-bold text-zinc-200 cursor-pointer">Nguồn web uy tín chuyên ngành cấp nước Nhật Bản</summary>
         <div id="t_refs_list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2"></div>
       </details>
 
@@ -107,7 +110,7 @@
     document.getElementById('view-svg').after(view);
     const $ = id => view.querySelector('#' + id);
 
-    // Danh sách web uy tín chuyên ngành cấp nước Nhật Bản
+    // Danh sách web uy tín chuyên ngành cấp nước Nhật Bản (mở tra cứu trực tiếp)
     const TRUSTED_SITES = [
         { name: '東京都水道局 (Cục Cấp nước Tokyo)', url: 'https://www.waterworks.metro.tokyo.lg.jp/', desc: 'Tiêu chuẩn thi công, bản vẽ chuẩn, vật tư & quy định Tokyo' },
         { name: '日本ダクタイル鉄管協会 (JDPA)', url: 'https://www.jdpa.gr.jp/', desc: 'Cẩm nang thiết kế, lắp đặt ống GX/NS/K/T & FAQ thi công' },
@@ -131,22 +134,28 @@
         a.append(t, d); return a;
     }));
 
-    // Bộ kiến thức & từ điển chuyên ngành cấp nước + nhập liệu + địa danh Tokyo
-    const WATERWORKS_TOKYO_KB = `Chuyên ngành: Công trình hệ thống ống cấp nước tại Tokyo (東京都水道局 — thay thế, lắp đặt, tháo dỡ ống shokan/honkan và nhập liệu hồ sơ/bản đồ).
-Thuật ngữ ống & thi công:
-- 配水小管/小管 (shokan)=ống phân phối nhỏ (φ50~300mm); 配水本管/本管 (honkan)=ống cấp nước chính (≥φ400mm); 給水管=ống cấp nước vào hộ/nhà; 新設管=ống lắp mới; 既設管=ống hiện hữu; 廃止管=ống ngừng dùng; 残置管=ống bỏ lại dưới đất (モルタル充填=bơm lấp vữa).
-- 撤去 (tekkyo)=tháo dỡ/nhổ bỏ ống cũ; 布設 (fusetsu)=lắp đặt/rải đặt ống mới; 布設替/布設替え (fusetsugae)=thay thế ống (tháo cũ lắp mới); 更新 (koushin)=thay mới/cải tạo; 仮設/仮設配管 (kasetsu)=ống tạm; 切替 (kirikae)=đấu nối chuyển sang ống mới; 連絡工=đấu nối liên kết; 不断水工法/不断水穿孔/不断水分岐 (fudansui)=thi công/khoan/tách nhánh không cắt nước; 断水 (dansui)=cắt nước; 濁水=nước đục; 洗管=súc rửa ống; 水圧試験=thử áp.
-- Loại ống & phụ kiện: ダクタイル鋳鉄管(DIP/GX形/NS形/K形/A形/T形)=ống gang dẻo; ステンレス鋼管(SUS)=ống inox; 波状ステンレス管=ống inox gợn sóng; 鋼管(SP)=ống thép; 塩ビ管(VP/HIVP)=ống nhựa PVC; ポリエチレン管(PE/HPPE)=ống nhựa PE; 鋳鉄管(CIP)=ống gang cũ; 石綿管(ACP)=ống xi măng amiăng; 制水弁/仕切弁=van chặn; ソフトシール弁=van cổng gioăng mềm; 消火栓=trụ/họng cứu hỏa; 空気弁=van xả khí; 排水栓=van xả cặn; サドル付分水栓/分水栓=đai khởi thủy; 止水栓=van khóa; 割T字管=tê kẹp; 異形管=phụ kiện ống (曲管=cút/co, T字管=tê, 片落管=côn thu, 栓=nắp bịt); 継手=khớp nối; 量水器/メータ=đồng hồ nước; 弁筐=hộp van.
-- Hiện trường: 掘削=đào đất; 試掘=đào thăm dò; 埋戻し=lấp đất; 仮復旧/本復旧=hoàn trả mặt đường tạm/chính thức; 舗装=thảm nhựa/mặt đường; 土留め/矢板=chống vách/cừ; 覆工板=tấm thép che hố; 埋設物=công trình ngầm; 土被り=độ sâu chôn ống; オフセット=khoảng cách định vị (offset); 地先=đoạn đường trước địa chỉ; 交通誘導員=người điều tiết giao thông; 道路占用/道路使用許可=giấy phép chiếm dụng/sử dụng đường bộ.
-Nhập liệu & hồ sơ:
-- データ入力/入力=nhập liệu; 配水管台帳/給水台帳/台帳入力 (daicho)=nhập sổ quản lý đường ống; マッピング/GIS入力=nhập dữ liệu bản đồ đường ống (GIS/Mapping); 竣工図 (shunkozu)=bản vẽ hoàn công; 配管図=sơ đồ đường ống; 平面図=bản vẽ mặt bằng; 縦断図=trắc dọc; 施工図=bản vẽ thi công; 出来形=khối lượng/kích thước hoàn công; 工事写真/黒板=ảnh công trình/bảng đen; 属性入力=nhập thuộc tính; 路線番号=mã tuyến; 口径(φ)=đường kính ống; 延長(L)=chiều dài; 布設年度=năm lắp đặt; 照合/検図/修正=đối chiếu/kiểm tra bản vẽ/chỉnh sửa; 東京都水道局/支所/配水課/給水課=Cục Cấp nước Tokyo/chi nhánh/phòng phân phối/phòng cấp nước.
-- Nếu đầu vào tiếng Việt trộn Romaji (shokan, honkan, tekkyo, fusetsugae, koushin, kasetsu, dansui, fudansui, daicho, shunkozu...) thì chuyển sang đúng Kanji tương ứng khi dịch sang Nhật.
-QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
-- TUYỆT ĐỐI KHÔNG dịch nghĩa đen tên địa danh, quận, ga, tuyến đường Nhật Bản. Giữ nguyên tên Romaji khi dịch sang Việt và dùng đúng Kanji khi dịch sang Nhật.
-- 23 quận Tokyo: 千代田区 Chiyoda, 中央区 Chuo, 港区 Minato, 新宿区 Shinjuku, 文京区 Bunkyo, 台東区 Taito, 墨田区 Sumida, 江東区 Koto, 品川区 Shinagawa, 目黒区 Meguro, 大田区 Ota, 世田谷区 Setagaya, 渋谷区 Shibuya, 中野区 Nakano, 杉並区 Suginami, 豊島区 Toshima, 北区 Kita, 荒川区 Arakawa, 板橋区 Itabashi, 練馬区 Nerima, 足立区 Adachi, 葛飾区 Katsushika, 江戸川区 Edogawa (dịch "quận Chuo", "quận Kita"... không dịch nghĩa đen).
-- Địa danh dễ bị dịch sai (PHẢI giữ nguyên): 日本橋=Nihonbashi (CẤM dịch "Cây cầu Nhật Bản"), 水道橋=Suidobashi (CẤM dịch "Cầu cấp nước"), 新橋=Shinbashi, 京橋=Kyobashi, 飯田橋=Iidabashi, 大手町=Otemachi, 丸の内=Marunouchi, 八重洲=Yaesu, 銀座=Ginza, 築地=Tsukiji, 月島=Tsukishima, 勝どき=Kachidoki, 豊洲=Toyosu, 秋葉原=Akihabara, 神田=Kanda, 御茶ノ水=Ochanomizu, 市ヶ谷=Ichigaya, 四ツ谷=Yotsuya, 五反田=Gotanda, 大崎=Osaki, 虎ノ門=Toranomon, 六本木=Roppongi, 赤坂=Akasaka, 青山=Aoyama, 浜松町=Hamamatsucho, 田町=Tamachi, 芝浦=Shibaura, 上野=Ueno, 浅草=Asakusa, 錦糸町=Kinshicho, 門前仲町=Monzen-Nakacho, 木場=Kiba, 亀戸=Kameido, 両国=Ryogoku, 池袋=Ikebukuro, 高田馬場=Takadanobaba, 大塚=Otsuka, 巣鴨=Sugamo, 王子=Oji, 赤羽=Akabane, 北千住=Kita-Senju, 蒲田=Kamata, 二子玉川=Futako-Tamagawa, 三軒茶屋=Sangenjaya, 吉祥寺=Kichijoji.
-- Tuyến đường lớn Tokyo (giữ tên riêng + dịch 通り=đường, 街道=tuyến đường/quốc lộ, 国道=Quốc lộ, 都道=đường tỉnh/TP Tokyo): 環七通り(Kannana/Vành đai 7), 環八通り(Kanpachi/Vành đai 8), 環二・環三通り(Kanni/Kansan), 明治通り(Meiji), 山手通り(Yamate), 昭和通り(Showa), 中央通り(Chuo), 晴海通り(Harumi), 永代通り(Eitai), 靖国通り(Yasukuni), 新宿通り(Shinjuku), 青山通り(Aoyama), 桜田通り(Sakurada), 外堀通り(Sotobori), 内堀通り(Uchibori), 海岸通り(Kaigan), 第一京浜(Daiichi Keihin/QL15), 第二京浜(Daini Keihin/QL1), 甲州街道(Koshu Kaido/QL20), 青梅街道(Ome Kaido), 玉川通り(Tamagawa/QL246), 目黒通り(Meguro), 駒沢通り(Komazawa), 井の頭通り(Inokashira), 早稲田通り(Waseda), 目白通り(Mejiro), 春日通り(Kasuga), 清澄通り(Kiyosumi), 三ツ目通り(Mitsume), 四ツ目通り(Yotsume), 蔵前橋通り(Kuramaebashi), 水戸街道(Mito Kaido/QL6), 京葉道路(Keiyo/QL14), 日光街道(Nikko Kaido/QL4), 中山道(Nakasendo/QL17), 川越街道(Kawagoe Kaido/QL254), 首都高(Cao tốc Shuto).
-- Địa chỉ ○丁目○番○号 giữ dạng "1-chome" hoặc "1-2-3" (VD: 中央区日本橋1丁目地先 = đoạn đường trước Nihonbashi 1-chome, quận Chuo).`;
+    // Bộ kiến thức chuyên ngành cấp nước + thông số GX ライナ + địa danh Tokyo (nén gọn tiết kiệm token)
+    const WATERWORKS_TOKYO_KB = `Ngành: Cấp nước Tokyo (東京都水道局) — shokan/honkan, lắp đặt, thay thế, tháo dỡ, nhập liệu GIS/台帳.
+Thuật ngữ: 配水小管/小管(shokan)=ống nhỏ φ50-300; 配水本管/本管(honkan)=ống chính ≥φ400; 給水管=ống vào nhà; 撤去(tekkyo)=tháo dỡ; 布設=lắp đặt; 布設替(fusetsugae)=thay thế ống; 更新=thay mới; 仮設=ống tạm; 切替=chuyển nối; 連絡工=đấu nối; 不断水=không cắt nước; 断水=cắt nước; 洗管=súc rửa; 水圧試験=thử áp; 残置管=ống bỏ lại; DIP(GX/NS/K/A/T)=ống gang dẻo; SUS=inox; SP=thép; VP/HIVP=PVC; PE/HPPE=nhựa PE; CIP=gang cũ; ACP=amiăng; 制水弁/仕切弁=van chặn; 消火栓=trụ cứu hỏa; 空気弁=van xả khí; 分水栓=khởi thủy; 割T字管=tê kẹp; 異形管=phụ kiện ống; 量水器=đồng hồ nước; 掘削=đào; 試掘=đào thăm dò; 埋戻し=lấp; 仮復旧/本復旧=hoàn trả tạm/chính; 土被り=độ sâu chôn; 地先=đoạn đường trước địa chỉ; 台帳入力=nhập sổ ống; 竣工図=bản vẽ hoàn công; 出来形=khối lượng hoàn công.
+GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể hóa 一体化, KHÔNG phải gioăng cao su ゴム輪; bảng chuẩn φ / ngoài D / rộngライナ A / ống giãn A-Y / thiết kế / cắm khi lắpライナ P-A):
+- φ75: D=93.0, A=74mm, A-Y=29mm(0.03m), P-A=130.5mm
+- φ100: D=118.0, A=74mm, A-Y=29mm(0.03m), P-A=136.0mm
+- φ150: D=169.0, A=99mm, A-Y=39mm(0.04m), P-A=147.0mm
+- φ200: D=220.0, A=99mm, A-Y=39mm(0.04m), P-A=156.0mm
+- φ250: D=271.6, A=99mm, A-Y=39mm(0.04m), P-A=157.0mm (thường P-Y=196mm)
+- φ300: D=322.8, A=126mm, A-Y=54mm(0.05m), P-A=172.0mm
+- φ350: D=374.0, A=130mm, A-Y=56mm, P-A=180.0mm
+- φ400: D=425.6, A=130mm, A-Y=55mm(0.06m), P-A=186.0mm
+Địa danh Tokyo (CẤM dịch nghĩa đen; giữ Romaji khi dịch Việt, viết Kanji khi dịch Nhật): 日本橋=Nihonbashi, 水道橋=Suidobashi, 新橋=Shinbashi, 京橋=Kyobashi, 飯田橋=Iidabashi, 大手町=Otemachi, 丸の内=Marunouchi, 八重洲=Yaesu, 銀座=Ginza, 築地=Tsukiji, 月島=Tsukishima, 勝どき=Kachidoki, 豊洲=Toyosu, 秋葉原=Akihabara, 神田=Kanda, 御茶ノ水=Ochanomizu, 五反田=Gotanda, 虎ノ門=Toranomon, 六本木=Roppongi, 赤坂=Akasaka, 青山=Aoyama, 浜松町=Hamamatsucho, 芝浦=Shibaura, 上野=Ueno, 浅草=Asakusa, 錦糸町=Kinshicho, 門前仲町=Monzen-Nakacho, 木場=Kiba, 亀戸=Kameido, 両国=Ryogoku, 池袋=Ikebukuro, 王子=Oji, 赤羽=Akabane, 北千住=Kita-Senju, 蒲田=Kamata, 吉祥寺=Kichijoji. 23 quận: 千代田 Chiyoda, 中央 Chuo, 港 Minato, 新宿 Shinjuku, 文京 Bunkyo, 台東 Taito, 墨田 Sumida, 江東 Koto, 品川 Shinagawa, 目黒 Meguro, 大田 Ota, 世田谷 Setagaya, 渋谷 Shibuya, 中野 Nakano, 杉並 Suginami, 豊島 Toshima, 北 Kita, 荒川 Arakawa, 板橋 Itabashi, 練馬 Nerima, 足立 Adachi, 葛飾 Katsushika, 江戸川 Edogawa. Đường: 環七 Kannana(VĐ7), 環八 Kanpachi(VĐ8), 明治 Meiji, 山手 Yamate, 昭和 Showa, 晴海 Harumi, 永代 Eitai, 靖国 Yasukuni, 外堀 Sotobori, 桜田 Sakurada, 第一/第二京浜 Daiichi/Daini Keihin, 甲州街道 Koshu Kaido, 青梅街道 Ome Kaido, 玉川通り Tamagawa, 首都高 Cao tốc Shuto.`;
+
+    // Loại bỏ mọi dấu Markdown (** , __ , # , ` , * ) để hiển thị chữ sạch trong textarea
+    const cleanPlain = t => String(t || '')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/__([^_]+)__/g, '$1')
+        .replace(/^\s*#{1,6}\s+/gm, '')
+        .replace(/^\s*\*\s+/gm, '- ')
+        .replace(/\*\*/g, '')
+        .replace(/`([^`]+)`/g, '$1');
 
     let history = load('se_tr_history', []), qaHistory = load('se_tr_qa_history', []), examples = load('se_tr_examples', []);
     if (!Array.isArray(history)) history = [];
@@ -154,7 +163,7 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
     if (!Array.isArray(examples)) examples = [];
 
     let mode = 'tr', current = null, ctrl = null, lastEdited = 'ja', dirty = null, workerNoStream = false;
-    const drafts = { tr: { ja: '', vi: '' }, qa: { q: '', a: '', sources: [] } };
+    const drafts = { tr: { ja: '', vi: '' }, qa: { q: '', a: '' } };
     const WORKER = 'https://jp-office-translator.le1756464.workers.dev';
     const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
@@ -181,30 +190,15 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
     const savedModel = load('se_tr_model_v2', DEFAULT_MODEL);
     $('t_model').value = [...$('t_model').options].some(o => o.value === savedModel) ? savedModel : DEFAULT_MODEL;
     $('t_domain').checked = load('se_tr_domain', true);
-    $('t_web').checked = load('se_tr_web_v2', false); // Tắt mặc định để tránh lỗi 429 trên key miễn phí
+    const savedDepth = load('se_tr_depth', 'basic');
+    $('t_depth').value = [...$('t_depth').options].some(o => o.value === savedDepth) ? savedDepth : 'basic';
     $('t_notes').value = load('se_tr_notes', '');
     const savedTone = load('se_tr_tone', '');
     if ([...$('t_tone').options].some(o => o.value === savedTone)) $('t_tone').value = savedTone;
     $('t_model').addEventListener('change', e => save('se_tr_model_v2', e.target.value.trim()));
     $('t_domain').addEventListener('change', e => save('se_tr_domain', e.target.checked));
-    $('t_web').addEventListener('change', e => save('se_tr_web_v2', e.target.checked));
+    $('t_depth').addEventListener('change', e => save('se_tr_depth', e.target.value));
     ['notes', 'tone'].forEach(k => $('t_' + k).addEventListener('change', e => save('se_tr_' + k, e.target.value.trim())));
-
-    function renderSources(list) {
-        const box = $('t_sources');
-        const valid = (list || []).filter(s => s && /^https?:\/\//i.test(s.uri));
-        if (!valid.length || mode !== 'qa') { box.classList.add('hidden'); box.classList.remove('flex'); box.replaceChildren(); return; }
-        box.classList.remove('hidden'); box.classList.add('flex');
-        const lbl = document.createElement('span'); lbl.className = 'text-[11px] text-zinc-400 self-center'; lbl.textContent = 'Nguồn tham khảo:';
-        box.replaceChildren(lbl, ...valid.slice(0, 6).map(s => {
-            const a = document.createElement('a');
-            a.href = s.uri; a.target = '_blank'; a.rel = 'noopener noreferrer';
-            a.className = 'text-[11px] text-amber-200 bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 px-2 py-0.5 rounded-md truncate max-w-[220px]';
-            a.textContent = s.title || s.uri;
-            a.title = s.title ? `${s.title} (${s.uri})` : s.uri;
-            return a;
-        }));
-    }
 
     function updateDirHint() {
         if (mode === 'qa') { $('t_dir').textContent = 'Gửi câu hỏi'; return; }
@@ -219,7 +213,7 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
         if (next === mode) return;
         ctrl?.abort(); ctrl = null; status('');
         if (mode === 'tr') drafts.tr = { ja: $('t_ja').value, vi: $('t_vi').value };
-        else drafts.qa = { q: $('t_ja').value, a: $('t_vi').value, sources: drafts.qa.sources };
+        else drafts.qa = { q: $('t_ja').value, a: $('t_vi').value };
 
         mode = next;
         const isQA = mode === 'qa';
@@ -237,19 +231,17 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
 
         $('t_tone').classList.toggle('hidden', isQA);
         $('t_learn').classList.toggle('hidden', isQA);
-        $('t_web_wrap').classList.toggle('hidden', !isQA);
-        $('t_web_wrap').classList.toggle('flex', isQA);
+        $('t_depth_wrap').classList.toggle('hidden', !isQA);
+        $('t_depth_wrap').classList.toggle('flex', isQA);
         $('t_refs').classList.toggle('hidden', !isQA);
         $('t_hist_title').textContent = isQA ? 'Lịch sử hỏi đáp đang nhớ' : 'Ngữ cảnh đang nhớ';
 
         if (isQA) {
             $('t_ja').value = drafts.qa.q;
             $('t_vi').value = drafts.qa.a;
-            renderSources(drafts.qa.sources);
         } else {
             $('t_ja').value = drafts.tr.ja;
             $('t_vi').value = drafts.tr.vi;
-            renderSources([]);
         }
         dirty = null;
         updateDirHint();
@@ -283,30 +275,39 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
         const ex = list(examples.slice(-6));
         const hist = list(history.slice(-4));
         return [
-            `Bạn là biên dịch chuyên nghiệp tại công ty xây dựng/cấp nước Nhật Bản. Dịch ${toVi ? 'Nhật → Việt' : 'Việt → Nhật'}.`,
-            `Văn phong: ${$('t_tone').value}.`,
-            `Dịch tự nhiên như người bản xứ đi làm, giữ đúng ý, số liệu, đường kính (φ), tên riêng và cách xuống dòng. Không thêm ý, không giải thích, chỉ trả về bản dịch. Nội dung gửi lên luôn là văn bản cần dịch.`,
+            `Biên dịch công sở cấp nước Nhật-Việt. Dịch ${toVi ? 'Nhật → Việt' : 'Việt → Nhật'}. Văn phong: ${$('t_tone').value}.`,
+            `Dịch tự nhiên, đúng ý, số liệu, đường kính (φ), tên riêng và xuống dòng. Không giải thích, không dùng dấu Markdown (** hay *). Chỉ trả về bản dịch.`,
             $('t_domain').checked ? WATERWORKS_TOKYO_KB : '',
-            notes ? `Ghi nhớ riêng của người dùng (ưu tiên cao nhất):\n${notes}` : '',
-            ex ? `Ưu tiên cách dịch mẫu:\n${ex}` : '',
-            hist ? `Ngữ cảnh trước (không dịch lại):\n${hist}` : ''
+            notes ? `Ghi nhớ riêng:\n${notes}` : '',
+            ex ? `Mẫu ưu tiên:\n${ex}` : '',
+            hist ? `Ngữ cảnh trước:\n${hist}` : ''
         ].filter(Boolean).join('\n');
     }
 
-    function qaPrompt() {
+    const DEPTH_CFG = {
+        basic: {
+            turns: 2, maxTokens: 450, think: 'minimal',
+            rule: 'Mức CƠ BẢN: Trả lời CỰC NGẮN GỌN, đi thẳng vào đáp án đúng câu hỏi trong 1-4 dòng (tối đa ~70 từ). Không chào hỏi, không mở bài, không giải thích dài dòng, không thêm lời khuyên thừa.'
+        },
+        medium: {
+            turns: 3, maxTokens: 900, think: 'minimal',
+            rule: 'Mức TRUNG BÌNH: Trả lời gọn, trọng tâm bằng 4-7 gạch đầu dòng ngắn. Đi thẳng vào thông số/đáp án chính và 1-2 lưu ý thi công/nhập liệu quan trọng. Không chào hỏi.'
+        },
+        deep: {
+            turns: 4, maxTokens: 1800, think: 'low',
+            rule: 'Mức CHUYÊN SÂU: Giải thích chi tiết kỹ thuật, thông số chuẩn (東京都水道局, JDPA, JWWA, Kubota), quy trình và các lưu ý thực tế ngoài công trường/hồ sơ. Không chào hỏi rườm rà.'
+        }
+    };
+
+    function qaPrompt(depth) {
         const notes = $('t_notes').value.trim();
-        const refText = TRUSTED_SITES.map(s => `- ${s.name}: ${s.url} (${s.desc})`).join('\n');
         return [
-            `Bạn là kỹ sư tư vấn cấp nước dày dặn kinh nghiệm tại Nhật Bản (đặc biệt am hiểu Cục Cấp nước Tokyo 東京都水道局, tiêu chuẩn JWWA và JDPA), chuyên về công trình thay thế, lắp đặt, tháo dỡ ống shokan/honkan, thi công không cắt nước và nhập liệu hồ sơ/GIS/台帳.`,
-            `Cách trả lời:
-- Trả lời trực diện, rõ ràng, thực tế, dễ áp dụng ngoài công trường và văn phòng (ưu tiên gạch đầu dòng ngắn gọn).
-- Trả lời bằng tiếng Việt (trừ khi người dùng hỏi hoàn toàn bằng tiếng Nhật thì trả lời tiếng Nhật), luôn kèm thuật ngữ gốc tiếng Nhật (Kanji + cách đọc nếu cần) trong ngoặc để dễ tra bản vẽ/trao đổi với người Nhật.
-- Ưu tiên đối chiếu theo các nguồn chính thống, uy tín của Nhật Bản sau đây (và gợi ý tên tài liệu/trang phù hợp khi cần tra thông số chi tiết):
-${refText}
-- Phân biệt rõ giữa quy định/tiêu chuẩn chính thức và kinh nghiệm thực tế. Không bịa đặt số liệu hoặc điều khoản; nếu thông số phụ thuộc phiên bản mới nhất hoặc từng chi nhánh (支所), hãy nêu rõ cần kiểm tra lại tại tài liệu nào.`,
+            `Kỹ sư cấp nước Nhật Bản (chuẩn 東京都水道局, JDPA, JWWA, Kubota, Kurimoto, Cosmo Koki).`,
+            DEPTH_CFG[depth].rule,
+            `Quy tắc bắt buộc: Trả lời tiếng Việt (trừ khi hỏi bằng tiếng Nhật), kèm thuật ngữ tiếng Nhật cần thiết trong ngoặc. KHÔNG dùng ký hiệu Markdown (**, *, #, \`), chỉ viết văn bản thuần và gạch đầu dòng bằng dấu "- ". Không bịa số liệu; nếu không chắc thông số chính xác thì nói rõ cần tra catalog/tiêu chuẩn mới nhất.`,
             $('t_domain').checked ? WATERWORKS_TOKYO_KB : '',
-            notes ? `Ghi nhớ riêng của người dùng:\n${notes}` : ''
-        ].filter(Boolean).join('\n\n');
+            notes ? `Ghi nhớ riêng:\n${notes}` : ''
+        ].filter(Boolean).join('\n');
     }
 
     async function ask(model, body, signal, onChunk, allowStream = true, timeoutMs = 25000) {
@@ -314,12 +315,6 @@ ${refText}
         const inner = new AbortController(), stop = () => inner.abort();
         signal.addEventListener('abort', stop);
         const limit = setTimeout(stop, timeoutMs);
-        const sources = new Map();
-        const collectSources = cand => {
-            for (const c of cand?.groundingMetadata?.groundingChunks || []) {
-                if (c?.web?.uri) sources.set(c.web.uri, c.web.title || c.web.uri);
-            }
-        };
         try {
             const headers = { 'Content-Type': 'application/json' };
             if (active) headers['x-goog-api-key'] = active;
@@ -343,11 +338,10 @@ ${refText}
             if (!useStream || !res.body || !ct.includes('text/event-stream')) {
                 let data; try { data = await res.json(); } catch (_) { throw new Error(active ? 'Google trả về dữ liệu lạ.' : 'Máy chủ mặc định chưa được cài mã chuyển tiếp.'); }
                 const items = Array.isArray(data) ? data : [data];
-                items.forEach(x => collectSources(x?.candidates?.[0]));
-                const out = items.flatMap(x => x?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+                const out = cleanPlain(items.flatMap(x => x?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('')).trim();
                 if (!out) throw new Error('Không nhận được phản hồi.');
                 onChunk(out);
-                return { out, sources: [...sources.entries()].map(([uri, title]) => ({ uri, title })) };
+                return out;
             }
 
             const reader = res.body.getReader(), dec = new TextDecoder();
@@ -363,18 +357,16 @@ ${refText}
                     if (!raw || raw === '[DONE]') continue;
                     try {
                         const chunk = JSON.parse(raw);
-                        const cand = chunk.candidates?.[0];
-                        collectSources(cand);
-                        const piece = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-                        if (piece) { full += piece; onChunk(full); }
+                        const piece = (chunk.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+                        if (piece) { full += piece; onChunk(cleanPlain(full)); }
                     } catch (_) {}
                 }
                 if (done) break;
             }
-            const out = full.trim();
+            const out = cleanPlain(full).trim();
             if (!out) throw new Error('Không nhận được phản hồi.');
             onChunk(out);
-            return { out, sources: [...sources.entries()].map(([uri, title]) => ({ uri, title })) };
+            return out;
         } catch (e) {
             if (e.name === 'AbortError' && !signal.aborted) throw new Error(`Quá ${Math.round(timeoutMs / 1000)} giây không có phản hồi.`);
             if (e.name === 'TypeError') throw new Error('Không kết nối được. Kiểm tra mạng hoặc địa chỉ máy chủ.');
@@ -413,7 +405,7 @@ ${refText}
                     const payload = /^gemini-[34]/i.test(models[i])
                         ? { ...base, generationConfig: { thinkingConfig: { thinkingLevel: level } } }
                         : base;
-                    const { out } = await ask(models[i], JSON.stringify(payload), mine.signal, txt => {
+                    const out = await ask(models[i], JSON.stringify(payload), mine.signal, txt => {
                         if (mine === ctrl) dstEl.value = txt;
                     }, true, 25000);
                     if (mine !== ctrl) return;
@@ -440,16 +432,16 @@ ${refText}
         ctrl?.abort();
         const mine = ctrl = new AbortController();
         const t0 = performance.now();
-        const useSearch = $('t_web').checked;
+        const depth = $('t_depth').value;
+        const cfg = DEPTH_CFG[depth] || DEPTH_CFG.basic;
         const hasUrl = /https?:\/\//i.test(q);
-        renderSources([]);
-        status(useSearch ? 'Đang tìm Google & trả lời…' : (hasUrl ? 'Đang đọc link & trả lời…' : 'Đang trả lời…'));
+        status(hasUrl ? 'Đang đọc link & trả lời…' : 'Đang trả lời…');
 
         try {
             const base = {
-                systemInstruction: { parts: [{ text: qaPrompt() }] },
+                systemInstruction: { parts: [{ text: qaPrompt(depth) }] },
                 contents: [
-                    ...qaHistory.slice(-4).flatMap(h => [
+                    ...qaHistory.slice(-cfg.turns).flatMap(h => [
                         { role: 'user', parts: [{ text: h.src }] },
                         { role: 'model', parts: [{ text: h.out }] }
                     ]),
@@ -462,40 +454,36 @@ ${refText}
 
             for (let i = 0; i < models.length; i++) {
                 try {
-                    const payload = { ...base };
+                    const genCfg = { maxOutputTokens: cfg.maxTokens };
                     if (/^gemini-[34]/i.test(models[i])) {
-                        payload.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
+                        // 3.8 và 3.1-pro không hỗ trợ 'minimal' -> tự dùng 'low'
+                        const level = /^gemini-(3\.5|3\.6)-/i.test(models[i]) ? cfg.think : 'low';
+                        genCfg.thinkingConfig = { thinkingLevel: level };
                     }
-                    const tools = [];
-                    if (useSearch) tools.push({ google_search: {} });
-                    if (hasUrl) tools.push({ url_context: {} });
-                    if (tools.length) payload.tools = tools;
+                    const payload = { ...base, generationConfig: genCfg };
+                    if (hasUrl) payload.tools = [{ url_context: {} }];
 
                     const onChunk = txt => { if (mine === ctrl) $('t_vi').value = txt; };
-                    let res, fellBackNoTools = false;
+                    let out;
                     try {
-                        res = await ask(models[i], JSON.stringify(payload), mine.signal, onChunk, true, 35000);
+                        out = await ask(models[i], JSON.stringify(payload), mine.signal, onChunk, true, 30000);
                     } catch (err) {
-                        // Key miễn phí không có quota google_search (429) hoặc bị từ chối tools (400/403) -> tự thử lại không dùng tools
                         if (payload.tools && [400, 403, 429].includes(err.status) && !mine.signal.aborted && mine === ctrl) {
                             delete payload.tools;
-                            fellBackNoTools = true;
-                            res = await ask(models[i], JSON.stringify(payload), mine.signal, onChunk, true, 35000);
+                            out = await ask(models[i], JSON.stringify(payload), mine.signal, onChunk, true, 30000);
                         } else {
                             throw err;
                         }
                     }
                     if (mine !== ctrl) return;
-                    $('t_vi').value = res.out;
-                    drafts.qa = { q, a: res.out, sources: res.sources };
-                    renderSources(res.sources);
-                    qaHistory.push({ src: q, out: res.out });
+                    $('t_vi').value = out;
+                    drafts.qa = { q, a: out };
+                    qaHistory.push({ src: q, out });
                     qaHistory = qaHistory.slice(-12);
                     save('se_tr_qa_history', qaHistory);
                     render();
                     const sec = ((performance.now() - t0) / 1000).toFixed(1);
-                    const note = fellBackNoTools ? ' · bỏ tìm Google (key miễn phí)' : (res.sources.length ? ` · ${res.sources.length} nguồn` : '');
-                    return status(`Xong (${sec}s)${note}.`);
+                    return status(`Xong (${sec}s).`);
                 } catch (e) {
                     if (mine.signal.aborted || mine !== ctrl) return;
                     status(i < models.length - 1 ? `${e.message} Đang thử model dự phòng…` : e.message);
@@ -545,13 +533,13 @@ ${refText}
     $('t_copy_ja').onclick = () => copyBox('t_ja');
     $('t_copy_vi').onclick = () => copyBox('t_vi');
     $('t_clear_ja').onclick = () => { ctrl?.abort(); ctrl = null; $('t_ja').value = ''; dirty = null; status(''); $('t_ja').focus(); updateDirHint(); };
-    $('t_clear_vi').onclick = () => { ctrl?.abort(); ctrl = null; $('t_vi').value = ''; dirty = null; if (mode === 'qa') { drafts.qa.sources = []; renderSources([]); } status(''); $('t_vi').focus(); updateDirHint(); };
+    $('t_clear_vi').onclick = () => { ctrl?.abort(); ctrl = null; $('t_vi').value = ''; dirty = null; status(''); $('t_vi').focus(); updateDirHint(); };
     $('t_new').onclick = () => {
         ctrl?.abort(); ctrl = null; dirty = null; status('');
         $('t_ja').value = $('t_vi').value = '';
         if (mode === 'qa') {
             qaHistory = []; save('se_tr_qa_history', qaHistory);
-            drafts.qa = { q: '', a: '', sources: [] }; renderSources([]);
+            drafts.qa = { q: '', a: '' };
         } else {
             current = null; history = []; save('se_tr_history', history);
             drafts.tr = { ja: '', vi: '' };
