@@ -35,10 +35,14 @@
         <details id="t_settings">
           <summary class="text-xs text-zinc-300 cursor-pointer">Cài đặt và ghi nhớ</summary>
           <div class="grid sm:grid-cols-2 gap-2 mt-2">
-            <input id="t_key" type="password" autocomplete="off" placeholder="Dán Gemini API key" aria-label="Gemini API key" class="cinema-input rounded-lg px-3 py-2 text-xs">
+            <select id="t_keys" aria-label="Key đang dùng" class="cinema-input rounded-lg px-3 py-2 text-xs"></select>
             <input id="t_model" aria-label="Tên model" class="cinema-input rounded-lg px-3 py-2 text-xs font-mono">
           </div>
-          <p class="text-[11px] text-amber-200 mt-1">Lấy key tại <a class="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Key chỉ lưu trên trình duyệt này. Gói miễn phí: Google có thể dùng và cho người xem lại nội dung, đừng dán thông tin mật.</p>
+          <div class="flex flex-wrap gap-2 mt-2">
+            <input id="t_key" type="password" autocomplete="off" placeholder="Thêm Gemini API key mới" aria-label="Key mới" class="cinema-input rounded-lg px-3 py-2 text-xs flex-1 min-w-0">
+            <button type="button" id="t_addkey" class="${btn}">Lưu key</button><button type="button" id="t_delkey" class="${btn}">Xóa key đang chọn</button>
+          </div>
+          <p class="text-[11px] text-amber-200 mt-1">Lấy key tại <a class="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Key thêm ở đây chỉ lưu trên trình duyệt này. Gói miễn phí: Google có thể dùng và cho người xem lại nội dung, đừng dán thông tin mật.</p>
           <textarea id="t_notes" rows="3" class="${area} mt-2 text-xs" aria-label="Ghi nhớ" placeholder="Ghi nhớ lâu dài: tên công ty, tên người và cách xưng hô, thuật ngữ. VD: 佐藤部長 = trưởng phòng Sato"></textarea>
           <p id="t_count" class="text-[11px] text-zinc-400 mt-1"></p>
         </details>
@@ -61,10 +65,24 @@
     const $ = id => view.querySelector('#' + id);
 
     let history = load('se_tr_history', []), examples = load('se_tr_examples', []), current = null, timer, ctrl, composing = false;
-    $('t_key').value = load('se_tr_key', ''); $('t_model').value = load('se_tr_model', 'gemini-3.8-flash');
+    const WORKER = 'https://jp-office-translator.le1756464.workers.dev';
+    let keys = load('se_tr_keys', []), active = load('se_tr_active', ''), pasted = false;
+    const oldKey = load('se_tr_key', ''); // giữ key đã nhập ở bản trước
+    if (oldKey) { keys.push(oldKey); save('se_tr_keys', keys); localStorage.removeItem('se_tr_key'); }
+    function showKeys() {
+        const opt = (v, t) => new Option(t, v);
+        $('t_keys').replaceChildren(opt('', 'Key mặc định (qua máy chủ)'), ...keys.map((k, i) => opt(k, `Key ${i + 1} (…${k.slice(-4)})`)));
+        if (!keys.includes(active)) active = '';
+        $('t_keys').value = active;
+    }
+    showKeys();
+    const useKey = k => { active = k; save('se_tr_active', k); showKeys(); translate(); };
+    $('t_keys').onchange = () => useKey($('t_keys').value);
+    $('t_addkey').onclick = () => { const k = $('t_key').value.trim(); if (!k) return status('Hãy dán key vào ô trước.'); if (!keys.includes(k)) keys.push(k); save('se_tr_keys', keys); $('t_key').value = ''; status('Đã lưu key.'); useKey(k); };
+    $('t_delkey').onclick = () => { if (!active) return status('Key mặc định không xóa được.'); keys = keys.filter(k => k !== active); save('se_tr_keys', keys); status('Đã xóa key.'); useKey(''); };
+    $('t_model').value = load('se_tr_model', 'gemini-3.8-flash');
     $('t_notes').value = load('se_tr_notes', ''); $('t_tone').value = load('se_tr_tone', $('t_tone').value);
-    if (!$('t_key').value) $('t_settings').open = true;
-    ['key', 'model', 'notes', 'tone'].forEach(k => $('t_' + k).addEventListener('change', e => save('se_tr_' + k, e.target.value.trim())));
+    ['model', 'notes', 'tone'].forEach(k => $('t_' + k).addEventListener('change', e => save('se_tr_' + k, e.target.value.trim())));
 
     const status = m => $('t_status').textContent = m;
     const isJa = t => (t.match(/[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/g) || []).length > (t.match(/[A-Za-zÀ-ỹ]/g) || []).length * 0.3;
@@ -95,35 +113,55 @@ Mẫu người dùng đã sửa (ưu tiên theo cách dùng từ này):\n${list(
 Các lượt trao đổi trước (để hiểu ngữ cảnh, không dịch lại):\n${list(history.slice(-8))}`;
     }
 
+    async function ask(model, body, signal) {
+        const inner = new AbortController(), stop = () => inner.abort();
+        signal.addEventListener('abort', stop);
+        const limit = setTimeout(stop, 30000);
+        try {
+            const headers = { 'Content-Type': 'application/json' }; if (active) headers['x-goog-api-key'] = active;
+            const res = await fetch(`${active ? 'https://generativelanguage.googleapis.com' : WORKER}/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal: inner.signal, headers, body });
+            let data; try { data = await res.json(); } catch (_) { throw new Error(active ? 'Google trả về dữ liệu lạ.' : 'Máy chủ mặc định chưa được cài mã chuyển tiếp.'); }
+            if (!res.ok) throw new Error(res.status === 429 ? 'Hết lượt miễn phí tạm thời, chờ một lát rồi thử lại.' : `Lỗi ${res.status}: ${data.error?.message || 'không rõ'}`);
+            const out = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+            if (!out) throw new Error('Không nhận được bản dịch.');
+            return out;
+        } catch (e) {
+            if (e.name === 'AbortError' && !signal.aborted) throw new Error('Quá 30 giây không có phản hồi.');
+            if (e.name === 'TypeError') throw new Error('Không kết nối được. Kiểm tra mạng hoặc địa chỉ máy chủ.');
+            throw e;
+        } finally { clearTimeout(limit); signal.removeEventListener('abort', stop); }
+    }
+
     async function translate() {
         clearTimeout(timer);
         const src = $('t_src').value.trim(); if (!src) return;
-        const key = $('t_key').value.trim();
-        if (!key) { $('t_settings').open = true; return status('Hãy dán API key ở phần Cài đặt.'); }
         if (current && !src.startsWith(current.src.slice(0, 12))) commit();
         const toVi = isJa(src);
         $('t_from').textContent = toVi ? 'Tiếng Nhật' : 'Tiếng Việt'; $('t_to').textContent = toVi ? 'Tiếng Việt' : 'Tiếng Nhật';
         ctrl?.abort(); const mine = ctrl = new AbortController(); status('Đang dịch…');
-        try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent($('t_model').value.trim())}:generateContent`, {
-                method: 'POST', signal: mine.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-                body: JSON.stringify({ systemInstruction: { parts: [{ text: prompt(toVi) }] }, contents: [{ role: 'user', parts: [{ text: src }] }] })
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(res.status === 429 ? 'Hết lượt miễn phí tạm thời, chờ một lát rồi bấm Dịch lại.' : `Lỗi ${res.status}: ${data.error?.message || 'không rõ'}`);
-            const out = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-            if (mine !== ctrl) return;
-            if (!out) throw new Error('Không nhận được bản dịch, hãy thử lại.');
-            $('t_out').value = out; current = { src, out }; status('Xong.');
-        } catch (e) { if (e.name !== 'AbortError') status(e.message); }
+        const body = JSON.stringify({ systemInstruction: { parts: [{ text: prompt(toVi) }] }, contents: [{ role: 'user', parts: [{ text: src }] }] });
+        // Model chính lỗi hoặc chậm thì tự thử model nhẹ
+        const models = [...new Set([$('t_model').value.trim(), 'gemini-3.5-flash-lite'])];
+        for (let i = 0; i < models.length; i++) {
+            try {
+                const out = await ask(models[i], body, mine.signal);
+                if (mine !== ctrl) return;
+                $('t_out').value = out; current = { src, out }; return status('Xong.');
+            } catch (e) {
+                if (mine.signal.aborted || mine !== ctrl) return;
+                status(i < models.length - 1 ? `${e.message} Đang thử model nhẹ…` : e.message);
+            }
+        }
     }
 
-    // Tự dịch sau khi ngừng gõ; chờ bộ gõ tiếng Nhật/Việt gõ xong
+    // Dán là dịch ngay; gõ tay thì đợi ngừng gõ và đợi bộ gõ xong
     const schedule = () => {
         clearTimeout(timer); ctrl?.abort(); ctrl = null;
         if (!$('t_src').value.trim()) { commit(); $('t_out').value = ''; return status(''); }
-        if (!composing) timer = setTimeout(translate, 1200);
+        if (!composing) timer = setTimeout(translate, pasted ? 0 : 1000);
+        pasted = false;
     };
+    $('t_src').addEventListener('paste', () => { pasted = true; composing = false; });
     $('t_src').addEventListener('input', schedule);
     $('t_src').addEventListener('compositionstart', () => composing = true);
     $('t_src').addEventListener('compositionend', () => { composing = false; schedule(); });
