@@ -88,9 +88,9 @@
       <div class="${card} !flex-row flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="t_learn" class="${btn}">Lưu bản sửa làm mẫu</button>
-          <label id="t_web_wrap" class="hidden items-center gap-1.5 text-xs text-zinc-200 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-white/[0.07] border border-white/15" title="Cho phép AI tìm trực tiếp trên các trang web chuyên ngành cấp nước uy tín">
+          <label id="t_web_wrap" class="hidden items-center gap-1.5 text-xs text-zinc-200 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-white/[0.07] border border-white/15" title="Google chỉ mở tìm kiếm trực tiếp trên Gemini 3 cho API key trả phí (Paid Tier)">
             <input type="checkbox" id="t_web" class="accent-red-500 cursor-pointer">
-            <span>Tra cứu web uy tín</span>
+            <span>Tìm Google (cần key trả phí)</span>
           </label>
           <span class="text-[11px] text-zinc-400 hidden sm:inline">Mẹo: Ctrl + Enter để gửi nhanh</span>
         </div>
@@ -181,13 +181,13 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
     const savedModel = load('se_tr_model_v2', DEFAULT_MODEL);
     $('t_model').value = [...$('t_model').options].some(o => o.value === savedModel) ? savedModel : DEFAULT_MODEL;
     $('t_domain').checked = load('se_tr_domain', true);
-    $('t_web').checked = load('se_tr_web', true);
+    $('t_web').checked = load('se_tr_web_v2', false); // Tắt mặc định để tránh lỗi 429 trên key miễn phí
     $('t_notes').value = load('se_tr_notes', '');
     const savedTone = load('se_tr_tone', '');
     if ([...$('t_tone').options].some(o => o.value === savedTone)) $('t_tone').value = savedTone;
     $('t_model').addEventListener('change', e => save('se_tr_model_v2', e.target.value.trim()));
     $('t_domain').addEventListener('change', e => save('se_tr_domain', e.target.checked));
-    $('t_web').addEventListener('change', e => save('se_tr_web', e.target.checked));
+    $('t_web').addEventListener('change', e => save('se_tr_web_v2', e.target.checked));
     ['notes', 'tone'].forEach(k => $('t_' + k).addEventListener('change', e => save('se_tr_' + k, e.target.value.trim())));
 
     function renderSources(list) {
@@ -230,12 +230,8 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
         $('t_title').textContent = isQA ? 'Hỏi đáp chuyên ngành cấp nước (Nhật Bản / Tokyo)' : 'Dịch thuật công sở Nhật ⇄ Việt';
         $('t_lbl_left').textContent = isQA ? 'Câu hỏi' : 'Tiếng Nhật';
         $('t_lbl_right').textContent = isQA ? 'Câu trả lời' : 'Tiếng Việt';
-        $('t_ja').placeholder = isQA
-            ? 'Hỏi về thi công ống shokan/honkan, khớp nối GX/NS, tekkyo, không cắt nước, nhập liệu bản đồ/台帳, tiêu chuẩn Tokyo… (có thể dán link web để AI đọc)'
-            : 'Dán hoặc gõ tiếng Nhật, rồi bấm sang khung Tiếng Việt hoặc bấm nút ⇄…';
-        $('t_vi').placeholder = isQA
-            ? 'Câu trả lời chuyên sâu của AI sẽ hiển thị ở đây…'
-            : 'Gõ tiếng Việt rồi bấm nút ⇄ để dịch sang tiếng Nhật…';
+        $('t_ja').placeholder = isQA ? '' : 'Dán hoặc gõ tiếng Nhật, rồi bấm sang khung Tiếng Việt hoặc bấm nút ⇄…';
+        $('t_vi').placeholder = isQA ? '' : 'Gõ tiếng Việt rồi bấm nút ⇄ để dịch sang tiếng Nhật…';
         $('t_go').textContent = isQA ? '➤' : '⇄';
         $('t_go').title = isQA ? 'Gửi câu hỏi cho AI (Ctrl + Enter)' : 'Dịch hai chiều Nhật ⇄ Việt';
 
@@ -305,9 +301,9 @@ QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
             `Cách trả lời:
 - Trả lời trực diện, rõ ràng, thực tế, dễ áp dụng ngoài công trường và văn phòng (ưu tiên gạch đầu dòng ngắn gọn).
 - Trả lời bằng tiếng Việt (trừ khi người dùng hỏi hoàn toàn bằng tiếng Nhật thì trả lời tiếng Nhật), luôn kèm thuật ngữ gốc tiếng Nhật (Kanji + cách đọc nếu cần) trong ngoặc để dễ tra bản vẽ/trao đổi với người Nhật.
-- Khi có công cụ tìm kiếm web, hãy ưu tiên tra cứu và đối chiếu từ các nguồn chính thống, uy tín sau của Nhật Bản:
+- Ưu tiên đối chiếu theo các nguồn chính thống, uy tín của Nhật Bản sau đây (và gợi ý tên tài liệu/trang phù hợp khi cần tra thông số chi tiết):
 ${refText}
-- Phân biệt rõ giữa quy định/tiêu chuẩn chính thức và kinh nghiệm thực tế. Không bịa đặt số liệu hoặc điều khoản; nếu thông số phụ thuộc phiên bản mới nhất của tiêu chuẩn hoặc từng chi nhánh (支所), hãy nêu rõ cần kiểm tra lại tại tài liệu nào.`,
+- Phân biệt rõ giữa quy định/tiêu chuẩn chính thức và kinh nghiệm thực tế. Không bịa đặt số liệu hoặc điều khoản; nếu thông số phụ thuộc phiên bản mới nhất hoặc từng chi nhánh (支所), hãy nêu rõ cần kiểm tra lại tại tài liệu nào.`,
             $('t_domain').checked ? WATERWORKS_TOKYO_KB : '',
             notes ? `Ghi nhớ riêng của người dùng:\n${notes}` : ''
         ].filter(Boolean).join('\n\n');
@@ -338,7 +334,9 @@ ${refText}
                     return ask(model, body, signal, onChunk, false, timeoutMs);
                 }
                 let data; try { data = await res.json(); } catch (_) {}
-                throw new Error(res.status === 429 ? 'Hết lượt miễn phí tạm thời, chờ một lát rồi thử lại.' : `Lỗi ${res.status}: ${data?.error?.message || 'không rõ'}`);
+                const err = new Error(res.status === 429 ? 'Hết lượt miễn phí tạm thời, chờ một lát rồi thử lại.' : `Lỗi ${res.status}: ${data?.error?.message || 'không rõ'}`);
+                err.status = res.status;
+                throw err;
             }
 
             const ct = res.headers.get('content-type') || '';
@@ -442,9 +440,10 @@ ${refText}
         ctrl?.abort();
         const mine = ctrl = new AbortController();
         const t0 = performance.now();
-        const useWeb = $('t_web').checked;
+        const useSearch = $('t_web').checked;
+        const hasUrl = /https?:\/\//i.test(q);
         renderSources([]);
-        status(useWeb ? 'Đang tra cứu nguồn uy tín & trả lời…' : 'Đang trả lời…');
+        status(useSearch ? 'Đang tìm Google & trả lời…' : (hasUrl ? 'Đang đọc link & trả lời…' : 'Đang trả lời…'));
 
         try {
             const base = {
@@ -467,19 +466,20 @@ ${refText}
                     if (/^gemini-[34]/i.test(models[i])) {
                         payload.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
                     }
-                    if (useWeb) {
-                        payload.tools = /https?:\/\//i.test(q)
-                            ? [{ google_search: {} }, { url_context: {} }]
-                            : [{ google_search: {} }];
-                    }
+                    const tools = [];
+                    if (useSearch) tools.push({ google_search: {} });
+                    if (hasUrl) tools.push({ url_context: {} });
+                    if (tools.length) payload.tools = tools;
+
                     const onChunk = txt => { if (mine === ctrl) $('t_vi').value = txt; };
-                    let res;
+                    let res, fellBackNoTools = false;
                     try {
                         res = await ask(models[i], JSON.stringify(payload), mine.signal, onChunk, true, 35000);
                     } catch (err) {
-                        // Nếu máy chủ/model từ chối công cụ web thì tự thử lại không dùng tools
-                        if (payload.tools && /Lỗi (400|403)/.test(err.message) && !mine.signal.aborted && mine === ctrl) {
+                        // Key miễn phí không có quota google_search (429) hoặc bị từ chối tools (400/403) -> tự thử lại không dùng tools
+                        if (payload.tools && [400, 403, 429].includes(err.status) && !mine.signal.aborted && mine === ctrl) {
                             delete payload.tools;
+                            fellBackNoTools = true;
                             res = await ask(models[i], JSON.stringify(payload), mine.signal, onChunk, true, 35000);
                         } else {
                             throw err;
@@ -494,7 +494,8 @@ ${refText}
                     save('se_tr_qa_history', qaHistory);
                     render();
                     const sec = ((performance.now() - t0) / 1000).toFixed(1);
-                    return status(`Xong (${sec}s)${res.sources.length ? ` · ${res.sources.length} nguồn` : ''}.`);
+                    const note = fellBackNoTools ? ' · bỏ tìm Google (key miễn phí)' : (res.sources.length ? ` · ${res.sources.length} nguồn` : '');
+                    return status(`Xong (${sec}s)${note}.`);
                 } catch (e) {
                     if (mine.signal.aborted || mine !== ctrl) return;
                     status(i < models.length - 1 ? `${e.message} Đang thử model dự phòng…` : e.message);
