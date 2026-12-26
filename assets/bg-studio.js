@@ -512,8 +512,21 @@
 
     try { applyIcon(localStorage.getItem(KEY_ICON) || DEFAULT_LOGO_PATH, false); } catch(_) { applyIcon(DEFAULT_LOGO_PATH, false); }
     window.addEventListener('resize', resize);
-    resize(); applyTheme(); renderLoop();
-    loadAutoRepoWallpapers(false);
+        resize(); applyTheme(); renderLoop();
+    loadAutoRepoWallpapers(false).then(async () => {
+        const FLAG = 'superedit_default_bg8';
+        try { if (localStorage.getItem(FLAG)) return; } catch (_) {}
+        const rw = autoRepoWallpapers.find(w => /\/8\.(png|jpe?g|webp|gif)$/i.test(w.url)) || autoRepoWallpapers[7];
+        if (!rw) return;
+        try {
+            const im = await loadImg(rw.url).catch(() => loadImg(rw.fallbackUrl));
+            repoImgCache.set(rw.id, im);
+            Object.assign(cfg, { mode: 'repo', repoId: rw.id, repoUrl: im.src, fit: 'cover', zoom: 100, posX: 50, posY: 50 });
+            applyTheme();
+            if (window.__SE_SYNC_POP__) window.__SE_SYNC_POP__();
+            localStorage.setItem(FLAG, '1');
+        } catch (_) {}
+    });
 
     (async () => {
         if (cfg.mode === 'upload') {
