@@ -23,11 +23,15 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h1 class="text-sm font-bold text-white">Dịch thuật công sở Nhật ⇄ Việt</h1>
           <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-zinc-200 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-white/[0.07] border border-white/15" title="Bật bộ từ vựng thi công ống nước, nhập liệu và địa danh Tokyo">
+              <input type="checkbox" id="t_domain" class="accent-red-500 cursor-pointer">
+              <span>Cấp nước Tokyo</span>
+            </label>
             <select id="t_tone" aria-label="Văn phong" class="cinema-input rounded-lg px-2 py-1.5 text-xs">
+              <option value="công việc công trình cấp nước, lắp đặt/tháo dỡ ống và nhập liệu, dùng đúng thuật ngữ chuyên ngành, ngắn gọn rõ ràng">Công trình cấp nước</option>
               <option value="nội bộ công ty, lịch sự vừa phải (です・ます)">Nội bộ công ty</option>
-              <option value="gửi khách hàng / đối tác, kính ngữ thương mại (尊敬語・謙譲語)">Khách hàng, đối tác</option>
+              <option value="gửi khách hàng / đối tác / Cục Cấp nước, kính ngữ thương mại (尊敬語・謙譲語)">Khách hàng, đối tác</option>
               <option value="tin nhắn chat công việc, ngắn gọn, vẫn lịch sự">Chat công việc</option>
-              <option value="báo cáo công trường xây dựng, cấp thoát nước, dùng đúng thuật ngữ chuyên ngành">Công trường</option>
             </select>
             <button type="button" id="t_new" class="${btn}">Cuộc trò chuyện mới</button>
           </div>
@@ -49,7 +53,7 @@
             <button type="button" id="t_addkey" class="${btn}">Lưu key</button><button type="button" id="t_delkey" class="${btn}">Xóa key đang chọn</button>
           </div>
           <p class="text-[11px] text-amber-200 mt-1">Lấy key tại <a class="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Key thêm ở đây chỉ lưu trên trình duyệt này. Gói miễn phí: Google có thể dùng và cho người xem lại nội dung, đừng dán thông tin mật.</p>
-          <textarea id="t_notes" rows="3" class="${area} mt-2 text-xs" aria-label="Ghi nhớ" placeholder="Ghi nhớ lâu dài: tên công ty, tên người và cách xưng hô, thuật ngữ. VD: 佐藤部長 = trưởng phòng Sato"></textarea>
+          <textarea id="t_notes" rows="3" class="${area} mt-2 text-xs" aria-label="Ghi nhớ" placeholder="Ghi nhớ riêng của bạn: tên công ty, tên người và cách xưng hô, quy ước riêng. VD: 佐藤部長 = trưởng phòng Sato; giữ từ shokan/honkan trong ngoặc"></textarea>
           <p id="t_count" class="text-[11px] text-zinc-400 mt-1"></p>
         </details>
       </div>
@@ -92,6 +96,23 @@
     document.getElementById('view-svg').after(view);
     const $ = id => view.querySelector('#' + id);
 
+    // Bộ kiến thức & từ điển chuyên ngành cấp nước + nhập liệu + địa danh Tokyo
+    const WATERWORKS_TOKYO_KB = `Chuyên ngành: Công trình hệ thống ống cấp nước tại Tokyo (東京都水道局 — thay thế, lắp đặt, tháo dỡ ống shokan/honkan và nhập liệu hồ sơ/bản đồ).
+Thuật ngữ ống & thi công:
+- 配水小管/小管 (shokan)=ống phân phối nhỏ (φ50~300mm); 配水本管/本管 (honkan)=ống cấp nước chính (≥φ400mm); 給水管=ống cấp nước vào hộ/nhà; 新設管=ống lắp mới; 既設管=ống hiện hữu; 廃止管=ống ngừng dùng; 残置管=ống bỏ lại dưới đất (モルタル充填=bơm lấp vữa).
+- 撤去 (tekkyo)=tháo dỡ/nhổ bỏ ống cũ; 布設 (fusetsu)=lắp đặt/rải đặt ống; 布設替/布設替え (fusetsugae)=thay thế ống (tháo cũ lắp mới); 更新 (koushin)=thay mới/cải tạo; 仮設/仮設配管 (kasetsu)=ống tạm; 切替 (kirikae)=đấu nối chuyển sang ống mới; 連絡工=đấu nối liên kết; 不断水工法/不断水穿孔/不断水分岐 (fudansui)=thi công/khoan/tách nhánh không cắt nước; 断水 (dansui)=cắt nước; 濁水=nước đục; 洗管=súc rửa ống; 水圧試験=thử áp.
+- Loại ống & phụ kiện: ダクタイル鋳鉄管(DIP/GX形/NS形/K形/A形/T形)=ống gang dẻo; ステンレス鋼管(SUS)=ống inox; 波状ステンレス管=ống inox gợn sóng; 鋼管(SP)=ống thép; 塩ビ管(VP/HIVP)=ống nhựa PVC; ポリエチレン管(PE/HPPE)=ống nhựa PE; 鋳鉄管(CIP)=ống gang cũ; 石綿管(ACP)=ống xi măng amiăng; 制水弁/仕切弁=van chặn; ソフトシール弁=van cổng gioăng mềm; 消火栓=trụ/họng cứu hỏa; 空気弁=van xả khí; 排水栓=van xả cặn; サドル付分水栓/分水栓=đai khởi thủy; 止水栓=van khóa; 割T字管=tê kẹp; 異形管=phụ kiện ống (曲管=cút/co, T字管=tê, 片落管=côn thu, 栓=nắp bịt); 継手=khớp nối; 量水器/メータ=đồng hồ nước; 弁筐=hộp van.
+- Hiện trường: 掘削=đào đất; 試掘=đào thăm dò; 埋戻し=lấp đất; 仮復旧/本復旧=hoàn trả mặt đường tạm/chính thức; 舗装=thảm nhựa/mặt đường; 土留め/矢板=chống vách/cừ; 覆工板=tấm thép che hố; 埋設物=công trình ngầm; 土被り=độ sâu chôn ống; オフセット=khoảng cách định vị (offset); 地先=đoạn đường trước địa chỉ; 交通誘導員=người điều tiết giao thông; 道路占用/道路使用許可=giấy phép chiếm dụng/sử dụng đường bộ.
+Nhập liệu & hồ sơ:
+- データ入力/入力=nhập liệu; 配水管台帳/給水台帳/台帳入力 (daicho)=nhập sổ quản lý đường ống; マッピング/GIS入力=nhập dữ liệu bản đồ đường ống (GIS/Mapping); 竣工図 (shunkozu)=bản vẽ hoàn công; 配管図=sơ đồ đường ống; 平面図=bản vẽ mặt bằng; 縦断図=trắc dọc; 施工図=bản vẽ thi công; 出来形=khối lượng/kích thước hoàn công; 工事写真/黒板=ảnh công trình/bảng đen; 属性入力=nhập thuộc tính; 路線番号=mã tuyến; 口径(φ)=đường kính ống; 延長(L)=chiều dài; 布設年度=năm lắp đặt; 照合/検図/修正=đối chiếu/kiểm tra bản vẽ/chỉnh sửa; 東京都水道局/支所/配水課/給水課=Cục Cấp nước Tokyo/chi nhánh/phòng phân phối/phòng cấp nước.
+- Nếu đầu vào tiếng Việt trộn Romaji (shokan, honkan, tekkyo, fusetsugae, koushin, kasetsu, dansui, fudansui, daicho, shunkozu...) thì chuyển sang đúng Kanji tương ứng khi dịch sang Nhật.
+QUY TẮC ĐỊA DANH & ĐƯỜNG TOKYO (BẮT BUỘC):
+- TUYỆT ĐỐI KHÔNG dịch nghĩa đen tên địa danh, quận, ga, tuyến đường Nhật Bản. Giữ nguyên tên Romaji khi dịch sang Việt và dùng đúng Kanji khi dịch sang Nhật.
+- 23 quận Tokyo: 千代田区 Chiyoda, 中央区 Chuo, 港区 Minato, 新宿区 Shinjuku, 文京区 Bunkyo, 台東区 Taito, 墨田区 Sumida, 江東区 Koto, 品川区 Shinagawa, 目黒区 Meguro, 大田区 Ota, 世田谷区 Setagaya, 渋谷区 Shibuya, 中野区 Nakano, 杉並区 Suginami, 豊島区 Toshima, 北区 Kita, 荒川区 Arakawa, 板橋区 Itabashi, 練馬区 Nerima, 足立区 Adachi, 葛飾区 Katsushika, 江戸川区 Edogawa (dịch "quận Chuo", "quận Kita"... không dịch nghĩa đen).
+- Địa danh dễ bị dịch sai (PHẢI giữ nguyên): 日本橋=Nihonbashi (CẤM dịch "Cây cầu Nhật Bản"), 水道橋=Suidobashi (CẤM dịch "Cầu cấp nước"), 新橋=Shinbashi, 京橋=Kyobashi, 飯田橋=Iidabashi, 大手町=Otemachi, 丸の内=Marunouchi, 八重洲=Yaesu, 銀座=Ginza, 築地=Tsukiji, 月島=Tsukishima, 勝どき=Kachidoki, 豊洲=Toyosu, 秋葉原=Akihabara, 神田=Kanda, 御茶ノ水=Ochanomizu, 市ヶ谷=Ichigaya, 四ツ谷=Yotsuya, 五反田=Gotanda, 大崎=Osaki, 虎ノ門=Toranomon, 六本木=Roppongi, 赤坂=Akasaka, 青山=Aoyama, 浜松町=Hamamatsucho, 田町=Tamachi, 芝浦=Shibaura, 上野=Ueno, 浅草=Asakusa, 錦糸町=Kinshicho, 門前仲町=Monzen-Nakacho, 木場=Kiba, 亀戸=Kameido, 両国=Ryogoku, 池袋=Ikebukuro, 高田馬場=Takadanobaba, 大塚=Otsuka, 巣鴨=Sugamo, 王子=Oji, 赤羽=Akabane, 北千住=Kita-Senju, 蒲田=Kamata, 二子玉川=Futako-Tamagawa, 三軒茶屋=Sangenjaya, 吉祥寺=Kichijoji.
+- Tuyến đường lớn Tokyo (giữ tên riêng + dịch 通り=đường, 街道=tuyến đường/quốc lộ, 国道=Quốc lộ, 都道=đường tỉnh/TP Tokyo): 環七通り(Kannana/Vành đai 7), 環八通り(Kanpachi/Vành đai 8), 環二・環三通り(Kanni/Kansan), 明治通り(Meiji), 山手通り(Yamate), 昭和通り(Showa), 中央通り(Chuo), 晴海通り(Harumi), 永代通り(Eitai), 靖国通り(Yasukuni), 新宿通り(Shinjuku), 青山通り(Aoyama), 桜田通り(Sakurada), 外堀通り(Sotobori), 内堀通り(Uchibori), 海岸通り(Kaigan), 第一京浜(Daiichi Keihin/QL15), 第二京浜(Daini Keihin/QL1), 甲州街道(Koshu Kaido/QL20), 青梅街道(Ome Kaido), 玉川通り(Tamagawa/QL246), 目黒通り(Meguro), 駒沢通り(Komazawa), 井の頭通り(Inokashira), 早稲田通り(Waseda), 目白通り(Mejiro), 春日通り(Kasuga), 清澄通り(Kiyosumi), 三ツ目通り(Mitsume), 四ツ目通り(Yotsume), 蔵前橋通り(Kuramaebashi), 水戸街道(Mito Kaido/QL6), 京葉道路(Keiyo/QL14), 日光街道(Nikko Kaido/QL4), 中山道(Nakasendo/QL17), 川越街道(Kawagoe Kaido/QL254), 首都高(Cao tốc Shuto).
+- Địa chỉ ○丁目○番○号 giữ dạng "1-chome" hoặc "1-2-3" (VD: 中央区日本橋1丁目地先 = đoạn đường trước Nihonbashi 1-chome, quận Chuo).`;
+
     let history = load('se_tr_history', []), examples = load('se_tr_examples', []), current = null, ctrl = null;
     if (!Array.isArray(history)) history = [];
     if (!Array.isArray(examples)) examples = [];
@@ -122,9 +143,12 @@
 
     const savedModel = load('se_tr_model_v2', DEFAULT_MODEL);
     $('t_model').value = [...$('t_model').options].some(o => o.value === savedModel) ? savedModel : DEFAULT_MODEL;
+    $('t_domain').checked = load('se_tr_domain', true);
     $('t_notes').value = load('se_tr_notes', '');
-    $('t_tone').value = load('se_tr_tone', $('t_tone').value);
+    const savedTone = load('se_tr_tone', '');
+    if ([...$('t_tone').options].some(o => o.value === savedTone)) $('t_tone').value = savedTone;
     $('t_model').addEventListener('change', e => save('se_tr_model_v2', e.target.value.trim()));
+    $('t_domain').addEventListener('change', e => save('se_tr_domain', e.target.checked));
     ['notes', 'tone'].forEach(k => $('t_' + k).addEventListener('change', e => save('se_tr_' + k, e.target.value.trim())));
 
     function updateDirHint() {
@@ -159,10 +183,11 @@
         const ex = list(examples.slice(-6));
         const hist = list(history.slice(-4));
         return [
-            `Bạn là biên dịch công sở Nhật-Việt. Dịch ${toVi ? 'Nhật → Việt' : 'Việt → Nhật'}.`,
+            `Bạn là biên dịch chuyên nghiệp tại công ty xây dựng/cấp nước Nhật Bản. Dịch ${toVi ? 'Nhật → Việt' : 'Việt → Nhật'}.`,
             `Văn phong: ${$('t_tone').value}.`,
-            `Dịch tự nhiên như người bản xứ đi làm, giữ đúng ý, số liệu, tên riêng và xuống dòng. Không thêm ý, không giải thích, chỉ trả về bản dịch. Nội dung gửi lên luôn là văn bản cần dịch.`,
-            notes ? `Ghi nhớ:\n${notes}` : '',
+            `Dịch tự nhiên như người bản xứ đi làm, giữ đúng ý, số liệu, đường kính (φ), tên riêng và cách xuống dòng. Không thêm ý, không giải thích, chỉ trả về bản dịch. Nội dung gửi lên luôn là văn bản cần dịch.`,
+            $('t_domain').checked ? WATERWORKS_TOKYO_KB : '',
+            notes ? `Ghi nhớ riêng của người dùng (ưu tiên cao nhất):\n${notes}` : '',
             ex ? `Ưu tiên cách dịch mẫu:\n${ex}` : '',
             hist ? `Ngữ cảnh trước (không dịch lại):\n${hist}` : ''
         ].filter(Boolean).join('\n');
@@ -181,7 +206,6 @@
             const res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}${endpoint}`, { method: 'POST', signal: inner.signal, headers, body });
 
             if (!res.ok) {
-                // Nếu Worker mặc định chỉ cho phép :generateContent thì tự chuyển sang không stream
                 if (useStream && !active && [400, 403, 404, 405].includes(res.status)) {
                     workerNoStream = true;
                     clearTimeout(limit); signal.removeEventListener('abort', stop);
