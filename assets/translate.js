@@ -23,15 +23,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h1 id="t_title" class="text-sm font-bold text-white">Dịch thuật công sở Nhật ⇄ Việt</h1>
           <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-1.5 text-xs text-zinc-200 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-white/[0.07] border border-white/15" title="Bật bộ từ vựng thi công ống nước, nhập liệu và địa danh Tokyo">
-              <input type="checkbox" id="t_domain" class="accent-red-500 cursor-pointer">
-              <span>Cấp nước Tokyo</span>
-            </label>
-            <select id="t_tone" aria-label="Văn phong" class="cinema-input rounded-lg px-2 py-1.5 text-xs">
-              <option value="công việc công trình cấp nước, lắp đặt/tháo dỡ ống và nhập liệu, dùng đúng thuật ngữ chuyên ngành, ngắn gọn rõ ràng">Công trình cấp nước</option>
-              <option value="nội bộ công ty, lịch sự vừa phải (です・ます)">Nội bộ công ty</option>
-              <option value="gửi khách hàng / đối tác / Cục Cấp nước, kính ngữ thương mại (尊敬語・謙譲語)">Khách hàng, đối tác</option>
-              <option value="tin nhắn chat công việc, ngắn gọn, vẫn lịch sự">Chat công việc</option>
+            <select id="t_tone" aria-label="Bối cảnh giao tiếp" class="cinema-input rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="nội bộ công ty">Nội bộ công ty</option>
+              <option value="công việc công trình cấp nước, lắp đặt/tháo dỡ ống và nhập liệu, dùng đúng thuật ngữ chuyên ngành">Công trình cấp nước</option>
+              <option value="gửi khách hàng / đối tác / Cục Cấp nước">Khách hàng, đối tác</option>
+              <option value="tin nhắn chat công việc, ngắn gọn">Chat công việc</option>
+            </select>
+            <select id="t_style" aria-label="Kiểu nói" class="cinema-input rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="soft">Mềm</option>
+              <option value="polite">Lịch sự</option>
+              <option value="formal">Trang trọng</option>
             </select>
             <button type="button" id="t_new" class="${btn}">Cuộc trò chuyện mới</button>
             <button type="button" id="t_qa" class="${btn}" aria-pressed="false">Hỏi đáp</button>
@@ -110,6 +111,22 @@
     document.getElementById('view-svg').after(view);
     const $ = id => view.querySelector('#' + id);
 
+    // Quy tắc ngầm cho Kiểu nói (không hiển thị đối tượng lên giao diện)
+    const SPEECH_STYLES = {
+        soft: {
+            ja: 'Kiểu nói MỀM: nói chuyện với senpai thân quen trong công ty Nhật — vẫn dùng です・ます lịch sự, giữ phép trên dưới nhưng câu từ mềm mỏng, uyển chuyển, thân thiện, không cứng nhắc hay khuôn mẫu (dùng cách nói tự nhiên như 〜ですね, 〜でしょうか, 〜てもらえますか, すみません, ありがとうございます khi phù hợp).',
+            vi: 'Văn phong tiếng Việt mềm mỏng, tự nhiên, lịch sự thân thiện, không cứng nhắc.'
+        },
+        polite: {
+            ja: 'Kiểu nói LỊCH SỰ: nói chuyện với senpai ít khi trao đổi — dùng 丁寧語 (です・ます) chuẩn chỉnh, rõ ràng, giữ khoảng cách tôn trọng vừa phải, chuyên nghiệp (như お手数ですが, 〜していただけますでしょうか, よろしくお願いいたします).',
+            vi: 'Văn phong tiếng Việt lịch sự, chuẩn mực công sở.'
+        },
+        formal: {
+            ja: 'Kiểu nói TRANG TRỌNG: nói chuyện/báo cáo với cấp trên hẳn (trưởng phòng, giám đốc, lãnh đạo cấp cao) — dùng đầy đủ 敬語 (尊敬語・謙譲語), câu từ chỉn chu, khiêm nhường và trang trọng (như いたします, 拝見いたしました, ご確認のほどよろしくお願いいたします, 申し訳ございません).',
+            vi: 'Văn phong tiếng Việt trang trọng, tôn kính cấp trên.'
+        }
+    };
+
     // Danh sách web uy tín chuyên ngành cấp nước Nhật Bản (mở tra cứu trực tiếp)
     const TRUSTED_SITES = [
         { name: '東京都水道局 (Cục Cấp nước Tokyo)', url: 'https://www.waterworks.metro.tokyo.lg.jp/', desc: 'Tiêu chuẩn thi công, bản vẽ chuẩn, vật tư & quy định Tokyo' },
@@ -134,7 +151,7 @@
         a.append(t, d); return a;
     }));
 
-    // Bộ kiến thức chuyên ngành cấp nước + thông số GX ライナ + địa danh Tokyo (nén gọn tiết kiệm token)
+    // Bộ kiến thức chuyên ngành cấp nước + thông số GX ライナ + địa danh Tokyo (luôn bật ngầm trong code)
     const WATERWORKS_TOKYO_KB = `Ngành: Cấp nước Tokyo (東京都水道局) — shokan/honkan, lắp đặt, thay thế, tháo dỡ, nhập liệu GIS/台帳.
 Thuật ngữ: 配水小管/小管(shokan)=ống nhỏ φ50-300; 配水本管/本管(honkan)=ống chính ≥φ400; 給水管=ống vào nhà; 撤去(tekkyo)=tháo dỡ; 布設=lắp đặt; 布設替(fusetsugae)=thay thế ống; 更新=thay mới; 仮設=ống tạm; 切替=chuyển nối; 連絡工=đấu nối; 不断水=không cắt nước; 断水=cắt nước; 洗管=súc rửa; 水圧試験=thử áp; 残置管=ống bỏ lại; DIP(GX/NS/K/A/T)=ống gang dẻo; SUS=inox; SP=thép; VP/HIVP=PVC; PE/HPPE=nhựa PE; CIP=gang cũ; ACP=amiăng; 制水弁/仕切弁=van chặn; 消火栓=trụ cứu hỏa; 空気弁=van xả khí; 分水栓=khởi thủy; 割T字管=tê kẹp; 異形管=phụ kiện ống; 量水器=đồng hồ nước; 掘削=đào; 試掘=đào thăm dò; 埋戻し=lấp; 仮復旧/本復旧=hoàn trả tạm/chính; 土被り=độ sâu chôn; 地先=đoạn đường trước địa chỉ; 台帳入力=nhập sổ ống; 竣工図=bản vẽ hoàn công; 出来形=khối lượng hoàn công.
 GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể hóa 一体化, KHÔNG phải gioăng cao su ゴム輪; bảng chuẩn φ / ngoài D / rộngライナ A / ống giãn A-Y / thiết kế / cắm khi lắpライナ P-A):
@@ -189,16 +206,19 @@ GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể
 
     const savedModel = load('se_tr_model_v2', DEFAULT_MODEL);
     $('t_model').value = [...$('t_model').options].some(o => o.value === savedModel) ? savedModel : DEFAULT_MODEL;
-    $('t_domain').checked = load('se_tr_domain', true);
     const savedDepth = load('se_tr_depth', 'basic');
     $('t_depth').value = [...$('t_depth').options].some(o => o.value === savedDepth) ? savedDepth : 'basic';
-    $('t_notes').value = load('se_tr_notes', '');
-    const savedTone = load('se_tr_tone', '');
+    const savedTone = load('se_tr_tone_v2', '');
     if ([...$('t_tone').options].some(o => o.value === savedTone)) $('t_tone').value = savedTone;
+    const savedStyle = load('se_tr_style', 'polite');
+    $('t_style').value = [...$('t_style').options].some(o => o.value === savedStyle) ? savedStyle : 'polite';
+    $('t_notes').value = load('se_tr_notes', '');
+
     $('t_model').addEventListener('change', e => save('se_tr_model_v2', e.target.value.trim()));
-    $('t_domain').addEventListener('change', e => save('se_tr_domain', e.target.checked));
     $('t_depth').addEventListener('change', e => save('se_tr_depth', e.target.value));
-    ['notes', 'tone'].forEach(k => $('t_' + k).addEventListener('change', e => save('se_tr_' + k, e.target.value.trim())));
+    $('t_tone').addEventListener('change', e => save('se_tr_tone_v2', e.target.value.trim()));
+    $('t_style').addEventListener('change', e => save('se_tr_style', e.target.value));
+    $('t_notes').addEventListener('change', e => save('se_tr_notes', e.target.value.trim()));
 
     function updateDirHint() {
         if (mode === 'qa') { $('t_dir').textContent = 'Gửi câu hỏi'; return; }
@@ -230,6 +250,7 @@ GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể
         $('t_go').title = isQA ? 'Gửi câu hỏi cho AI (Ctrl + Enter)' : 'Dịch hai chiều Nhật ⇄ Việt';
 
         $('t_tone').classList.toggle('hidden', isQA);
+        $('t_style').classList.toggle('hidden', isQA);
         $('t_learn').classList.toggle('hidden', isQA);
         $('t_depth_wrap').classList.toggle('hidden', !isQA);
         $('t_depth_wrap').classList.toggle('flex', isQA);
@@ -274,10 +295,12 @@ GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể
         const notes = $('t_notes').value.trim();
         const ex = list(examples.slice(-6));
         const hist = list(history.slice(-4));
+        const styleRule = (SPEECH_STYLES[$('t_style').value] || SPEECH_STYLES.polite)[toVi ? 'vi' : 'ja'];
         return [
-            `Biên dịch công sở cấp nước Nhật-Việt. Dịch ${toVi ? 'Nhật → Việt' : 'Việt → Nhật'}. Văn phong: ${$('t_tone').value}.`,
+            `Biên dịch công sở cấp nước Nhật-Việt. Dịch ${toVi ? 'Nhật → Việt' : 'Việt → Nhật'}. Bối cảnh: ${$('t_tone').value}.`,
+            styleRule,
             `Dịch tự nhiên, đúng ý, số liệu, đường kính (φ), tên riêng và xuống dòng. Không giải thích, không dùng dấu Markdown (** hay *). Chỉ trả về bản dịch.`,
-            $('t_domain').checked ? WATERWORKS_TOKYO_KB : '',
+            WATERWORKS_TOKYO_KB,
             notes ? `Ghi nhớ riêng:\n${notes}` : '',
             ex ? `Mẫu ưu tiên:\n${ex}` : '',
             hist ? `Ngữ cảnh trước:\n${hist}` : ''
@@ -305,7 +328,7 @@ GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể
             `Kỹ sư cấp nước Nhật Bản (chuẩn 東京都水道局, JDPA, JWWA, Kubota, Kurimoto, Cosmo Koki).`,
             DEPTH_CFG[depth].rule,
             `Quy tắc bắt buộc: Trả lời tiếng Việt (trừ khi hỏi bằng tiếng Nhật), kèm thuật ngữ tiếng Nhật cần thiết trong ngoặc. KHÔNG dùng ký hiệu Markdown (**, *, #, \`), chỉ viết văn bản thuần và gạch đầu dòng bằng dấu "- ". Không bịa số liệu; nếu không chắc thông số chính xác thì nói rõ cần tra catalog/tiêu chuẩn mới nhất.`,
-            $('t_domain').checked ? WATERWORKS_TOKYO_KB : '',
+            WATERWORKS_TOKYO_KB,
             notes ? `Ghi nhớ riêng:\n${notes}` : ''
         ].filter(Boolean).join('\n');
     }
@@ -456,7 +479,6 @@ GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể
                 try {
                     const genCfg = { maxOutputTokens: cfg.maxTokens };
                     if (/^gemini-[34]/i.test(models[i])) {
-                        // 3.8 và 3.1-pro không hỗ trợ 'minimal' -> tự dùng 'low'
                         const level = /^gemini-(3\.5|3\.6)-/i.test(models[i]) ? cfg.think : 'low';
                         genCfg.thinkingConfig = { thinkingLevel: level };
                     }
