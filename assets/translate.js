@@ -102,7 +102,7 @@
       </div>
 
       <details id="t_refs" class="hidden ${card}">
-        <summary class="text-xs font-bold text-zinc-200 cursor-pointer">Nguồn web uy tín chuyên ngành cấp nước Nhật Bản</summary>
+        <summary class="text-xs font-bold text-zinc-200 cursor-pointer">Tài liệu & Web uy tín: Ống GX / NS / K & Hoàn trả đường Tokyo (本復旧)</summary>
         <div id="t_refs_list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2"></div>
       </details>
 
@@ -127,19 +127,20 @@
         }
     };
 
-    // Danh sách web uy tín chuyên ngành cấp nước Nhật Bản (mở tra cứu trực tiếp)
+    // Danh sách web uy tín chuyên sâu ống GX (80%), NS (15%), K (5%) & Hoàn trả đường Tokyo
     const TRUSTED_SITES = [
-        { name: '東京都水道局 (Cục Cấp nước Tokyo)', url: 'https://www.waterworks.metro.tokyo.lg.jp/', desc: 'Tiêu chuẩn thi công, bản vẽ chuẩn, vật tư & quy định Tokyo' },
-        { name: '日本ダクタイル鉄管協会 (JDPA)', url: 'https://www.jdpa.gr.jp/', desc: 'Cẩm nang thiết kế, lắp đặt ống GX/NS/K/T & FAQ thi công' },
-        { name: '日本水道協会 (JWWA)', url: 'https://www.jwwa.or.jp/', desc: 'Tiêu chuẩn JWWA, quy trình kiểm định ống, van & thiết bị' },
-        { name: '水道技術研究センター (JWRC)', url: 'https://www.jwrc-net.or.jp/', desc: 'Nghiên cứu kỹ thuật, quản lý đường ống & dữ liệu cấp nước' },
-        { name: '国土交通省 上下水道 (MLIT)', url: 'https://www.mlit.go.jp/', desc: 'Luật Cấp nước, tiêu chuẩn kỹ thuật hạ tầng quốc gia' },
-        { name: '日本水道鋼管協会 (WSP)', url: 'https://wsp.gr.jp/', desc: 'Kỹ thuật thiết kế & thi công ống thép cấp nước (SP)' },
-        { name: 'POLITEC (Ống nhựa PE cấp nước)', url: 'https://www.politec.gr.jp/', desc: 'Tài liệu thiết kế, hàn nhiệt & thi công ống HPPE' },
-        { name: 'PPFA (Ống & phụ kiện PVC)', url: 'https://www.ppfa.gr.jp/', desc: 'Tài liệu kỹ thuật ống nhựa VP/HIVP & độ bền' },
-        { name: 'クボタ ダクタイル鉄管 (Kubota)', url: 'https://www.kubota.co.jp/product/ironpipe/', desc: 'Catalog, tài liệu kỹ thuật & FAQ ống GENEX (GX), NS, van' },
-        { name: '栗本鐵工所 (Kurimoto)', url: 'https://corp.kurimoto.co.jp/', desc: 'Ống gang dẻo, van, giải pháp cải tạo đường ống' },
-        { name: 'コスモ工機 (Cosmo Koki)', url: 'https://www.cosmo-koki.co.jp/', desc: 'Thi công không cắt nước (不断水工法), khớp nối & sửa rò rỉ' }
+        { name: 'JDPA — Ống GX形 (Chuyên mục chính)', url: 'https://www.jdpa.gr.jp/product/p_01_01.html', desc: 'Cấu tạo khớp nối, góc uốn, khóa chống tuột & tiêu chuẩn ống GX' },
+        { name: 'Kubota — Ống GENEX (GX形)', url: 'https://www.kubota.co.jp/product/ironpipe/product/gx/', desc: 'Thông số chi tiết ống GX φ75~400, gioăng, khóa & phụ kiện GX' },
+        { name: 'JDPA — Kho Cẩm nang PDF & CAD (GX/NS/K)', url: 'https://www.jdpa.gr.jp/library/index.html', desc: 'Tải hướng dẫn thi công lắp đặt ống GX, NS, K và bản vẽ kỹ thuật' },
+        { name: 'JDPA — Kỹ thuật & Thi công (GX/NS/K)', url: 'https://www.jdpa.gr.jp/technical/t_01.html', desc: 'Bảng kích thước, lắp đặt ライナ, cắt ống, đấu nối & FAQ thực tế' },
+        { name: 'Kubota — Ống NS形', url: 'https://www.kubota.co.jp/product/ironpipe/product/ns/', desc: 'Cấu tạo khớp nối chịu địa chấn NS (ống vừa & lớn / honkan)' },
+        { name: 'Kubota — Kho Catalog & Sổ tay (GX/NS/K)', url: 'https://www.kubota.co.jp/product/ironpipe/download/', desc: 'Tải catalog kỹ thuật, bảng kích thước phụ kiện & hướng dẫn lắp GX/NS/K' },
+        { name: '栗本鐵工所 Kurimoto — Ống GX / NS / K', url: 'https://www.kurimoto.co.jp/products/pipe/', desc: 'Tài liệu kỹ thuật ống gang dẻo GX, NS, K và phụ kiện đường ống' },
+        { name: '日本鋳鉄管 Nichu — Ống GX / NS / K', url: 'https://www.nichu.co.jp/product/ductile/', desc: 'Hãng lớn thứ 3 Nhật Bản về ống gang dẻo chịu địa chấn GX, NS, K' },
+        { name: '東京都水道局 — Tiêu chuẩn thi công Tokyo', url: 'https://www.waterworks.metro.tokyo.lg.jp/business/construction/', desc: '工事標準仕様書, tiêu chuẩn ống GX/NS, thử áp & hồ sơ hoàn công Tokyo' },
+        { name: '東京都建設局 — Quản lý đường & 本復旧', url: 'https://www.kensetsu.metro.tokyo.lg.jp/jigyo/road/', desc: 'Quy định chiếm dụng & hoàn trả mặt đường (都道 / 道路復旧基準)' },
+        { name: '日本水道協会 (JWWA)', url: 'https://www.jwwa.or.jp/', desc: 'Tiêu chuẩn quốc gia JWWA cho ống gang dẻo, van & phụ kiện cấp nước' },
+        { name: 'コスモ工機 (Cosmo Koki)', url: 'https://www.cosmo-koki.co.jp/', desc: 'Thi công không cắt nước (不断水工法), tê kẹp & khớp nối sửa chữa' }
     ];
 
     $('t_refs_list').replaceChildren(...TRUSTED_SITES.map(s => {
@@ -151,18 +152,23 @@
         a.append(t, d); return a;
     }));
 
-    // Bộ kiến thức chuyên ngành cấp nước + thông số GX ライナ + địa danh Tokyo (luôn bật ngầm trong code)
-    const WATERWORKS_TOKYO_KB = `Ngành: Cấp nước Tokyo (東京都水道局) — shokan/honkan, lắp đặt, thay thế, tháo dỡ, nhập liệu GIS/台帳.
-Thuật ngữ: 配水小管/小管(shokan)=ống nhỏ φ50-300; 配水本管/本管(honkan)=ống chính ≥φ400; 給水管=ống vào nhà; 撤去(tekkyo)=tháo dỡ; 布設=lắp đặt; 布設替(fusetsugae)=thay thế ống; 更新=thay mới; 仮設=ống tạm; 切替=chuyển nối; 連絡工=đấu nối; 不断水=không cắt nước; 断水=cắt nước; 洗管=súc rửa; 水圧試験=thử áp; 残置管=ống bỏ lại; DIP(GX/NS/K/A/T)=ống gang dẻo; SUS=inox; SP=thép; VP/HIVP=PVC; PE/HPPE=nhựa PE; CIP=gang cũ; ACP=amiăng; 制水弁/仕切弁=van chặn; 消火栓=trụ cứu hỏa; 空気弁=van xả khí; 分水栓=khởi thủy; 割T字管=tê kẹp; 異形管=phụ kiện ống; 量水器=đồng hồ nước; 掘削=đào; 試掘=đào thăm dò; 埋戻し=lấp; 仮復旧/本復旧=hoàn trả tạm/chính; 土被り=độ sâu chôn; 地先=đoạn đường trước địa chỉ; 台帳入力=nhập sổ ống; 竣工図=bản vẽ hoàn công; 出来形=khối lượng hoàn công.
-GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể hóa 一体化, KHÔNG phải gioăng cao su ゴム輪; bảng chuẩn φ / ngoài D / rộngライナ A / ống giãn A-Y / thiết kế / cắm khi lắpライナ P-A):
-- φ75: D=93.0, A=74mm, A-Y=29mm(0.03m), P-A=130.5mm
-- φ100: D=118.0, A=74mm, A-Y=29mm(0.03m), P-A=136.0mm
-- φ150: D=169.0, A=99mm, A-Y=39mm(0.04m), P-A=147.0mm
-- φ200: D=220.0, A=99mm, A-Y=39mm(0.04m), P-A=156.0mm
+    // Bộ kiến thức chuyên ngành cấp nước Tokyo + GX(80%)/NS(15%)/K(5%) + 本復旧 đường Tokyo (luôn bật ngầm)
+    const WATERWORKS_TOKYO_KB = `Ngành: Cấp nước Tokyo (東京都水道局) — shokan/honkan, lắp đặt, thay thế, tháo dỡ, hoàn trả đường (本復旧), nhập liệu GIS/台帳. Tỷ lệ ống thực tế: GX ~80%, NS ~15%, K ~5%.
+Thuật ngữ ống & thi công: 配水小管/小管(shokan)=ống nhỏ φ50-300; 配水本管/本管(honkan)=ống chính ≥φ400; 給水管=ống vào nhà; 撤去(tekkyo)=tháo dỡ; 布設=lắp đặt; 布設替(fusetsugae)=thay thế ống; 更新=thay mới; 仮設=ống tạm; 切替=chuyển nối; 連絡工=đấu nối; 不断水=không cắt nước; 断水=cắt nước; 洗管=súc rửa; 水圧試験=thử áp; 残置管=ống bỏ lại; 制水弁/仕切弁=van chặn; 消火栓=trụ cứu hỏa; 空気弁=van xả khí; 分水栓=khởi thủy; 割T字管=tê kẹp; 異形管=phụ kiện ống; 量水器=đồng hồ nước; 掘削=đào; 試掘=đào thăm dò; 埋戻し=lấp; 土被り=độ sâu chôn; 地先=đoạn đường trước địa chỉ; 台帳入力=nhập sổ ống; 竣工図=bản vẽ hoàn công; 出来形=khối lượng hoàn công.
+Đặc trưng ống gang dẻo (DIP — JDPA/Kubota/Kurimoto/Nichu):
+- GX形 (80%, chủ lực φ75-400): khớp nối đẩy (プッシュオン) chịu địa chấn (耐震管), 1 gioăng cao su 2 lớp (GX形ゴム輪) + vòng khóa chống tuột (ロックリング), không cần bu-lông, thi công nhanh.
+- NS形 (15%, φ75-1000+, hay dùng cỡ vừa/lớn & honkan): khớp chịu địa chấn dùng ロックリング + ロックリング押え + バックアップリング + NS形ゴム輪; khi cắt ống (切管) dùng vòng hàn 溶接ビード hoặc phụ kiện EF/GF.
+- K形 (5%, ống cũ/đấu nối sửa chữa): khớp cơ học (メカニカル継手) dùng 押輪(oshiwa) + K形ゴム輪 + T頭ボルト(bu-lông chữ T); KHÔNG tự chống tuột trừ khi gắn thêm 離脱防止金具.
+GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể hóa 一体化, KHÔNG phải gioăng ゴム輪; chuẩn φ / ngoài D / rộng A / giãn A-Y / thiết kế / cắm P-A):
+- φ75: D=93.0, A=74mm, A-Y=29mm(0.03m), P-A=130.5mm | φ100: D=118.0, A=74mm, A-Y=29mm(0.03m), P-A=136.0mm
+- φ150: D=169.0, A=99mm, A-Y=39mm(0.04m), P-A=147.0mm | φ200: D=220.0, A=99mm, A-Y=39mm(0.04m), P-A=156.0mm
 - φ250: D=271.6, A=99mm, A-Y=39mm(0.04m), P-A=157.0mm (thường P-Y=196mm)
-- φ300: D=322.8, A=126mm, A-Y=54mm(0.05m), P-A=172.0mm
-- φ350: D=374.0, A=130mm, A-Y=56mm, P-A=180.0mm
-- φ400: D=425.6, A=130mm, A-Y=55mm(0.06m), P-A=186.0mm
+- φ300: D=322.8, A=126mm, A-Y=54mm(0.05m), P-A=172.0mm | φ350: D=374.0, A=130mm, A-Y=56mm, P-A=180.0mm | φ400: D=425.6, A=130mm, A-Y=55mm(0.06m), P-A=186.0mm
+Hoàn trả mặt đường Tokyo (仮復旧=tạm As30-50; 本復旧/honfukkyuu=chính thức: カッター入れ cắt mạch -> bóc -> 転圧 lu -> 乳剤 tưới dính bám -> 舗装 thảm -> 区画線 kẻ vạch):
+- 私道(watashidou/đường tư nhân, ngõ dân): thường As20~As30 (hoặc As40 / Con bê tông), móng mỏng ~100mm theo hiện trạng & thỏa thuận chủ đất.
+- 区道(kudou/23 quận Tokyo): ngõ/đường dân sinh (生活道路/L交通) thường As40 hoặc As50 (密粒度As + móng RC-40 100-150mm); đường quận chính/xe buýt (幹線区道/A-B交通) thường As100 (表層50+基層50 + móng 200-350mm); vỉa hè (歩道) thường As30-40, 透水性舗装(thấm nước) hoặc gạch ILB/平板.
+- 都道(todou/TP Tokyo — 東京都建設局): tuyến chính (N4-N6) thường As100 (50+50) hoặc As150 (50+50+50), hay dùng 排水性舗装/低騒音舗装(thoát nước giảm ồn), khu trung tâm có thể có 遮熱性舗装(chống nóng); thường yêu cầu 車線復旧(hoàn trả cả làn) hoặc mở rộng 影響幅(+30~50cm mỗi bên).
+- 国道(kokudou/MLIT — QL1,4,6,14,15,17,20,246): kết cấu nặng nhất, thường As150~As200+ (表層+基層+As安定処理+RC-40). Lưu ý: mỗi quận có 道路占用工事復旧基準 riêng, cần đối chiếu 道路占用許可条件/舗装復旧構成図 của từng công trình.
 Địa danh Tokyo (CẤM dịch nghĩa đen; giữ Romaji khi dịch Việt, viết Kanji khi dịch Nhật): 日本橋=Nihonbashi, 水道橋=Suidobashi, 新橋=Shinbashi, 京橋=Kyobashi, 飯田橋=Iidabashi, 大手町=Otemachi, 丸の内=Marunouchi, 八重洲=Yaesu, 銀座=Ginza, 築地=Tsukiji, 月島=Tsukishima, 勝どき=Kachidoki, 豊洲=Toyosu, 秋葉原=Akihabara, 神田=Kanda, 御茶ノ水=Ochanomizu, 五反田=Gotanda, 虎ノ門=Toranomon, 六本木=Roppongi, 赤坂=Akasaka, 青山=Aoyama, 浜松町=Hamamatsucho, 芝浦=Shibaura, 上野=Ueno, 浅草=Asakusa, 錦糸町=Kinshicho, 門前仲町=Monzen-Nakacho, 木場=Kiba, 亀戸=Kameido, 両国=Ryogoku, 池袋=Ikebukuro, 王子=Oji, 赤羽=Akabane, 北千住=Kita-Senju, 蒲田=Kamata, 吉祥寺=Kichijoji. 23 quận: 千代田 Chiyoda, 中央 Chuo, 港 Minato, 新宿 Shinjuku, 文京 Bunkyo, 台東 Taito, 墨田 Sumida, 江東 Koto, 品川 Shinagawa, 目黒 Meguro, 大田 Ota, 世田谷 Setagaya, 渋谷 Shibuya, 中野 Nakano, 杉並 Suginami, 豊島 Toshima, 北 Kita, 荒川 Arakawa, 板橋 Itabashi, 練馬 Nerima, 足立 Adachi, 葛飾 Katsushika, 江戸川 Edogawa. Đường: 環七 Kannana(VĐ7), 環八 Kanpachi(VĐ8), 明治 Meiji, 山手 Yamate, 昭和 Showa, 晴海 Harumi, 永代 Eitai, 靖国 Yasukuni, 外堀 Sotobori, 桜田 Sakurada, 第一/第二京浜 Daiichi/Daini Keihin, 甲州街道 Koshu Kaido, 青梅街道 Ome Kaido, 玉川通り Tamagawa, 首都高 Cao tốc Shuto.`;
 
     // Loại bỏ mọi dấu Markdown (** , __ , # , ` , * ) để hiển thị chữ sạch trong textarea
@@ -314,20 +320,20 @@ GX形ライナ (Raina — tấm chêm lắp vào 受口 để khóa nhất thể
         },
         medium: {
             turns: 3, maxTokens: 900, think: 'minimal',
-            rule: 'Mức TRUNG BÌNH: Trả lời gọn, trọng tâm bằng 4-7 gạch đầu dòng ngắn. Đi thẳng vào thông số/đáp án chính và 1-2 lưu ý thi công/nhập liệu quan trọng. Không chào hỏi.'
+            rule: 'Mức TRUNG BÌNH: Trả lời gọn, trọng tâm bằng 4-7 gạch đầu dòng ngắn. Đi thẳng vào thông số/đáp án chính và 1-2 lưu ý thi công/nhập liệu/hoàn trả đường quan trọng. Không chào hỏi.'
         },
         deep: {
             turns: 4, maxTokens: 1800, think: 'low',
-            rule: 'Mức CHUYÊN SÂU: Giải thích chi tiết kỹ thuật, thông số chuẩn (東京都水道局, JDPA, JWWA, Kubota), quy trình và các lưu ý thực tế ngoài công trường/hồ sơ. Không chào hỏi rườm rà.'
+            rule: 'Mức CHUYÊN SÂU: Giải thích chi tiết kỹ thuật, thông số chuẩn (東京都水道局, 東京都建設局, JDPA, JWWA, Kubota, Kurimoto, Nichu), quy trình và các lưu ý thực tế ngoài công trường/hồ sơ. Không chào hỏi rườm rà.'
         }
     };
 
     function qaPrompt(depth) {
         const notes = $('t_notes').value.trim();
         return [
-            `Kỹ sư cấp nước Nhật Bản (chuẩn 東京都水道局, JDPA, JWWA, Kubota, Kurimoto, Cosmo Koki).`,
+            `Kỹ sư cấp nước & hoàn trả đường tại Tokyo (chuẩn 東京都水道局, 東京都建設局, JDPA, JWWA, Kubota, Kurimoto, Nichu, Cosmo Koki). Ưu tiên chuyên sâu ống GX (80%), tiếp theo NS (15%) và K (5%), và quy chuẩn 本復旧 tại Tokyo.`,
             DEPTH_CFG[depth].rule,
-            `Quy tắc bắt buộc: Trả lời tiếng Việt (trừ khi hỏi bằng tiếng Nhật), kèm thuật ngữ tiếng Nhật cần thiết trong ngoặc. KHÔNG dùng ký hiệu Markdown (**, *, #, \`), chỉ viết văn bản thuần và gạch đầu dòng bằng dấu "- ". Không bịa số liệu; nếu không chắc thông số chính xác thì nói rõ cần tra catalog/tiêu chuẩn mới nhất.`,
+            `Quy tắc bắt buộc: Trả lời tiếng Việt (trừ khi hỏi bằng tiếng Nhật), kèm thuật ngữ tiếng Nhật cần thiết trong ngoặc. KHÔNG dùng ký hiệu Markdown (**, *, #, \`), chỉ viết văn bản thuần và gạch đầu dòng bằng dấu "- ". Không bịa số liệu; nếu thông số phụ thuộc từng quận/công trình thì nói rõ cần đối chiếu giấy phép/catalog mới nhất.`,
             WATERWORKS_TOKYO_KB,
             notes ? `Ghi nhớ riêng:\n${notes}` : ''
         ].filter(Boolean).join('\n');
