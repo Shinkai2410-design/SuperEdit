@@ -1008,7 +1008,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                             const u = i % rw, v = i / rw | 0;
                             l = Math.min(l, u); t = Math.min(t, v); r = Math.max(r, u + 1); b = Math.max(b, v + 1);
                         }
-                        if (dist[i] >= peak * 0.78 && dist[i] <= peak * 1.02) for (let k = 0; k < 3; k++) col[k].push(p[i * 4 + k]);
+                        if (dist[i] >= peak * 0.90) for (let k = 0; k < 3; k++) col[k].push(p[i * 4 + k]);
                     }
                     if (r <= l) { l = 0; t = rh * 0.15; r = rw; b = rh * 0.85; }
                     const inkH = b - t, size = inkH * 1.08;
@@ -1113,14 +1113,41 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     $('p_et-grain').value=te.grain||0; $('p_et-grain-v').textContent=String(te.grain||0);
                 }
                 async function runOcr() {
-                    const te=getActiveText(); if (!te) return; $('p_et-run-ocr').disabled=true; $('p_et-ocr-status').textContent='Đang tải OCR...';
+                    const te = getActiveText(); if (!te) return;
+                    $('p_et-run-ocr').disabled = true; $('p_et-ocr-status').textContent = 'Đang đọc chữ (AI)...';
                     try {
-                        if (!window.Tesseract) await new Promise((res,rej)=>{const s=mk('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=res;s.onerror=rej;window.document.head.appendChild(s);});
-                        const im=await loadImg(te.cropUrl), up=mk('canvas'); up.width=Math.round(im.width*2.5); up.height=Math.round(im.height*2.5); up.getContext('2d').drawImage(im,0,0,up.width,up.height);
-                        const txt=((await window.Tesseract.recognize(up,'jpn+eng')).data.text||'').replace(/\s+/g,'').trim();
-                        if (txt) { te.text=txt; if(te.autoFit)fitTextToBox(te); syncEtUI(); $('p_et-ocr-status').textContent=`Đọc: ${txt}`; refreshEdit(getView()); toast(`OCR: "${txt}"`,'success'); }
-                        else $('p_et-ocr-status').textContent='Không đọc rõ — gõ tay nhé';
-                    } catch(_) { $('p_et-ocr-status').textContent='Không tải được OCR'; } finally { $('p_et-run-ocr').disabled=false; }
+                        let activeKey = '';
+                        try { activeKey = JSON.parse(localStorage.getItem('se_tr_active')) || ''; } catch (_) {}
+                        const base = activeKey ? 'https://generativelanguage.googleapis.com' : 'https://jp-office-translator.le1756464.workers.dev';
+                        const headers = { 'Content-Type': 'application/json' };
+                        if (activeKey) headers['x-goog-api-key'] = activeKey;
+                        const b64 = (te.cropUrl || '').split(',')[1] || '';
+                        const body = JSON.stringify({
+                            contents: [{ role: 'user', parts: [
+                                { text: 'Đọc chính xác nguyên văn chữ và số trong ảnh (tiếng Nhật/Anh/Việt). Chỉ trả về đúng chuỗi ký tự đọc được, không giải thích.' },
+                                { inlineData: { mimeType: 'image/png', data: b64 } }
+                            ] }],
+                            generationConfig: { thinkingConfig: { thinkingLevel: 'minimal' }, maxOutputTokens: 120 }
+                        });
+                        let txt = '';
+                        for (const mdl of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
+                            try {
+                                const res = await fetch(`${base}/v1beta/models/${mdl}:generateContent`, { method: 'POST', headers, body });
+                                if (!res.ok) continue;
+                                const data = await res.json();
+                                txt = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').replace(/[\r\n]+/g, ' ').trim();
+                                if (txt) break;
+                            } catch (_) {}
+                        }
+                        if (!txt) {
+                            $('p_et-ocr-status').textContent = 'Đang thử Tesseract...';
+                            if (!window.Tesseract) await new Promise((res, rej) => { const s = mk('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload = res; s.onerror = rej; window.document.head.appendChild(s); });
+                            const im = await loadImg(te.cropUrl), up = mk('canvas'); up.width = Math.round(im.width * 2.5); up.height = Math.round(im.height * 2.5); up.getContext('2d').drawImage(im, 0, 0, up.width, up.height);
+                            txt = ((await window.Tesseract.recognize(up, 'jpn+eng')).data.text || '').replace(/\s+/g, '').trim();
+                        }
+                        if (txt) { te.text = txt; if (te.autoFit) fitTextToBox(te); syncEtUI(); $('p_et-ocr-status').textContent = `Đọc: ${txt}`; refreshEdit(getView()); toast(`OCR: "${txt}"`, 'success'); }
+                        else $('p_et-ocr-status').textContent = 'Không đọc rõ — gõ tay nhé';
+                    } catch (e) { $('p_et-ocr-status').textContent = 'Lỗi OCR: ' + (e.message || 'thử lại sau'); } finally { $('p_et-run-ocr').disabled = false; }
                 }
 
                 const getGlobalDest=(t,i,live=true)=>{const s=getSrc(),r=(live?state.regions:state.appliedRegions)[i];if(!s||!r)return{enabled:false,dx:0,dy:0,dw:100,dh:60};const sx=t.width/s.width,sy=t.height/s.height;return{enabled:!!r.enabled,dx:Math.round(r.x*sx),dy:Math.round(r.y*sy),dw:Math.max(4,Math.round(r.w*sx)),dh:Math.max(4,Math.round(r.h*sy))};};
