@@ -240,7 +240,7 @@
                         </div>
                         <div class="pt-2 border-t border-white/[0.1] space-y-2">
                             <div class="space-y-1"><div class="flex justify-between"><label for="p_input-feather" class="text-xs text-zinc-200">Làm mềm viền <span class="text-[10px] text-zinc-400">(0 = sắc nét)</span></label><span id="p_feather-val" class="text-[11px] font-mono font-bold text-white bg-white/[0.12] px-2 py-0.5 rounded">0 px</span></div><input type="range" id="p_input-feather" min="0" max="40" step="1" value="0" class="w-full cursor-pointer"></div>
-                            <div class="space-y-1"><div class="flex justify-between"><label for="p_input-roi-border" class="text-xs text-zinc-200">Độ dày viền khung</label><span id="p_roi-border-val" class="text-[11px] font-mono font-bold text-white bg-white/[0.12] px-2 py-0.5 rounded">0.6 px</span></div><input type="range" id="p_input-roi-border" min="0.3" max="3" step="0.1" value="0.6" class="w-full cursor-pointer"></div>
+                            <div class="space-y-1"><div class="flex justify-between"><label for="p_input-roi-border" class="text-xs text-zinc-200">Độ dày viền khung</label><span id="p_roi-border-val" class="text-[11px] font-mono font-bold text-white bg-white/[0.12] px-2 py-0.5 rounded">1.0 px</span></div><input type="range" id="p_input-roi-border" min="0.5" max="3" step="0.1" value="1" class="w-full cursor-pointer"></div>
                         </div>
                         <div class="pt-2 border-t border-white/[0.1] space-y-2">
                             <label class="flex items-center space-x-2 text-[11px] text-zinc-300 cursor-pointer select-none"><input type="checkbox" id="p_overwrite-custom-toggle" class="w-3.5 h-3.5 rounded accent-[#E50914]"><span>Ghi đè cả ảnh đã tùy biến riêng</span></label>
@@ -418,7 +418,7 @@
                             <div class="grid grid-cols-3 gap-1.5 text-[10px]">
                                 <div><div class="flex justify-between text-zinc-300"><span>Mềm</span><span id="p_et-blur-v" class="font-mono">0.2</span></div><input type="range" id="p_et-blur" min="0" max="2" step="0.1" value="0.2" class="w-full"></div>
                                 <div><div class="flex justify-between text-zinc-300"><span>Rõ</span><span id="p_et-opa-v" class="font-mono">98%</span></div><input type="range" id="p_et-opa" min="30" max="100" step="1" value="98" class="w-full"></div>
-                                <div><div class="flex justify-between text-zinc-300"><span>Xoay</span><span id="p_et-rot-v" class="font-mono">0°</span></div><input type="range" id="p_et-rot" min="-30" max="30" step="0.5" value="0" class="w-full"></div>
+                                <div><div class="flex justify-between text-zinc-300"><span>Xoay</span><span id="p_et-rot-v" class="font-mono">0°</span></div><input type="range" id="p_et-rot" min="-180" max="180" step="0.5" value="0" class="w-full"></div>
                             </div>
                             <div class="grid grid-cols-2 gap-1.5 text-[10px]">
                                 <div><div class="flex justify-between text-zinc-300"><span>Loe viền</span><span id="p_et-glow-v" class="font-mono">0.5</span></div><input type="range" id="p_et-glow" min="0" max="3" step="0.1" value="0.5" class="w-full"></div>
@@ -695,7 +695,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     images:[], sourceId:null, viewingId:null,
                     regions:[{enabled:false,x:80,y:80,w:180,h:100},{enabled:false,x:280,y:180,w:160,h:90},{enabled:false,x:140,y:260,w:160,h:90}],
                     appliedRegions:[{enabled:false,x:80,y:80,w:180,h:100},{enabled:false,x:280,y:180,w:160,h:90},{enabled:false,x:140,y:260,w:160,h:90}],
-                    activeRegionIdx:0, selectionVisible:true, roiBorderWidth:0.6, toolMode:'roi', nudgeStep:1, feather:0, appliedFeather:0, hasUnappliedChanges:false,
+                    activeRegionIdx:0, selectionVisible:true, roiBorderWidth:1, toolMode:'roi', nudgeStep:1, feather:0, appliedFeather:0, hasUnappliedChanges:false,
                     zoom:'fit', customZoom:1, isComparingBefore:false, brushColor:'#ffffff', brushSize:14, brushOpacity:1, brushSoftness:0.25,
                     selection:null, pixelClipboard:null, floatingPaste:null, activeTextId:null,
                     drag:{mode:null,handle:null,startX:0,startY:0,lastX:0,lastY:0,clientX:0,clientY:0,scrollLeft:0,scrollTop:0,initialRect:null}
@@ -1171,9 +1171,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     }
                     if (isSel) {
                         showWeight(+te.weight || 400);
-                        const ds = Math.max(0.25, state.customZoom || 1), lw = Math.max(0.4, 0.8 / ds), hs = Math.max(3, Math.min(7, 5 / ds));
-                        ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = lw; ctx.setLineDash([4/ds, 3/ds]); ctx.strokeRect(x, y, w, h); ctx.restore();
-                        Object.values(getHandles(te.rect)).forEach(pt => { ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = lw; ctx.fillRect(pt.x-hs/2, pt.y-hs/2, hs, hs); ctx.strokeRect(pt.x-hs/2, pt.y-hs/2, hs, hs); ctx.restore(); });
+                        drawPaint3DBox(ctx, te.rect, { ds: state.customZoom || 1, borderPx: 1, showHandles: true, showRotate: true, rot: te.rot || 0 });
                     }
                 }
 
@@ -1272,7 +1270,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     const v=getView(); if(!v) return;
                     if(state.floatingPaste){
                         pushUndo(v);
-                        ensureWC(v).getContext('2d').drawImage(state.floatingPaste.canvas,Math.round(state.floatingPaste.x),Math.round(state.floatingPaste.y),Math.round(state.floatingPaste.w),Math.round(state.floatingPaste.h));
+                        drawFloatingPaste(ensureWC(v).getContext('2d'), state.floatingPaste);
                         state.floatingPaste=null;
                         $('p_paste-actions').classList.add('hidden');
                         $('p_paste-actions').classList.remove('flex');
@@ -1397,6 +1395,150 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     return c;
                 }
                 const getHandles=r=>({nw:{x:r.x,y:r.y},n:{x:r.x+r.w/2,y:r.y},ne:{x:r.x+r.w,y:r.y},e:{x:r.x+r.w,y:r.y+r.h/2},se:{x:r.x+r.w,y:r.y+r.h},s:{x:r.x+r.w/2,y:r.y+r.h},sw:{x:r.x,y:r.y+r.h},w:{x:r.x,y:r.y+r.h/2}});
+                const HANDLE_CURSORS={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
+
+                function unrotatePt(pt, r, deg = 0) {
+                    if (!deg) return pt;
+                    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, rad = -deg * Math.PI / 180;
+                    const dx = pt.x - cx, dy = pt.y - cy;
+                    return { x: cx + dx * Math.cos(rad) - dy * Math.sin(rad), y: cy + dx * Math.sin(rad) + dy * Math.cos(rad) };
+                }
+
+                function hitPaint3DBox(pt, r, ds, opts = {}) {
+                    const lp = unrotatePt(pt, r, opts.rot || 0);
+                    const hr = Math.max(7, Math.round(10 / Math.max(0.25, ds)));
+                    if (opts.showRotate) {
+                        const rh = { x: r.x + r.w / 2, y: r.y - 22 / ds };
+                        if (Math.hypot(lp.x - rh.x, lp.y - rh.y) <= Math.max(10, 13 / ds)) return { type: 'rotate' };
+                    }
+                    if (opts.showHandles) {
+                        for (const [k, hp] of Object.entries(getHandles(r))) {
+                            if (Math.abs(lp.x - hp.x) <= hr && Math.abs(lp.y - hp.y) <= hr) return { type: 'handle', handle: k };
+                        }
+                    }
+                    if (lp.x >= r.x && lp.x <= r.x + r.w && lp.y >= r.y && lp.y <= r.y + r.h) return { type: 'inside' };
+                    return null;
+                }
+
+                function drawFloatingPaste(ctx, fp) {
+                    ctx.save();
+                    if (fp.rot) {
+                        ctx.translate(fp.x + fp.w / 2, fp.y + fp.h / 2);
+                        ctx.rotate(fp.rot * Math.PI / 180);
+                        ctx.drawImage(fp.canvas, -fp.w / 2, -fp.h / 2, fp.w, fp.h);
+                    } else {
+                        ctx.drawImage(fp.canvas, fp.x, fp.y, fp.w, fp.h);
+                    }
+                    ctx.restore();
+                }
+
+                function drawPaint3DBox(ctx, r, opts = {}) {
+                    const ds = Math.max(0.2, opts.ds || state.customZoom || 1);
+                    const lw = Math.max(0.35, (opts.borderPx || 1) / ds);
+                    const dash = [4 / ds, 4 / ds];
+                    const hs = 6 / ds;
+                    const deg = opts.rot || 0;
+                    ctx.save();
+                    let bx = r.x, by = r.y;
+                    if (deg) {
+                        ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
+                        ctx.rotate(deg * Math.PI / 180);
+                        bx = -r.w / 2; by = -r.h / 2;
+                    }
+                    // Viền đứt nét 2 lớp chuẩn Paint 3D (nền tối 1px + nét đứt trắng 1px, không phủ màu đục bên trong)
+                    ctx.lineWidth = lw;
+                    ctx.setLineDash([]);
+                    ctx.strokeStyle = opts.inactive ? 'rgba(0,0,0,0.65)' : 'rgba(20,20,24,0.92)';
+                    ctx.strokeRect(bx, by, r.w, r.h);
+
+                    ctx.setLineDash(dash);
+                    ctx.strokeStyle = opts.inactive ? (opts.accent || '#d4d4d8') : '#ffffff';
+                    ctx.strokeRect(bx, by, r.w, r.h);
+                    ctx.setLineDash([]);
+
+                    // Nhãn gọn ngoài góc trên-trái cho Vùng 1/2/3
+                    if (opts.tag) {
+                        const fs = 10 / ds, padX = 5 / ds, dotR = 2.4 / ds, hPill = 15 / ds;
+                        ctx.font = `700 ${fs}px 'JetBrains Mono', monospace`;
+                        const tw = ctx.measureText(opts.tag).width;
+                        const pw = padX * 2 + dotR * 2 + 4 / ds + tw;
+                        const px = bx, py = (r.y > 20 / ds || deg) ? by - hPill - 4 / ds : by + 4 / ds;
+                        ctx.fillStyle = 'rgba(12,13,20,0.88)';
+                        ctx.beginPath();
+                        if (ctx.roundRect) ctx.roundRect(px, py, pw, hPill, 4 / ds);
+                        else ctx.rect(px, py, pw, hPill);
+                        ctx.fill();
+                        ctx.strokeStyle = opts.inactive ? 'rgba(255,255,255,0.22)' : (opts.accent || 'rgba(255,255,255,0.45)');
+                        ctx.lineWidth = Math.max(0.4, 0.9 / ds);
+                        ctx.stroke();
+                        ctx.fillStyle = opts.accent || '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(px + padX + dotR, py + hPill / 2, dotR, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.textAlign = 'left';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(opts.tag, px + padX + dotR * 2 + 4 / ds, py + hPill / 2 + 0.4 / ds);
+                    }
+
+                    // Nút xoay tròn chuẩn Paint 3D ở đỉnh trên-giữa
+                    if (opts.showRotate) {
+                        const cx = bx + r.w / 2, cy = by - 22 / ds, rad = 10.5 / ds;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, by - hs / 2);
+                        ctx.lineTo(cx, cy + rad);
+                        ctx.strokeStyle = 'rgba(20,20,24,0.85)';
+                        ctx.lineWidth = 1.4 / ds;
+                        ctx.stroke();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 0.7 / ds;
+                        ctx.stroke();
+
+                        ctx.save();
+                        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+                        ctx.shadowBlur = 4 / ds;
+                        ctx.shadowOffsetY = 1 / ds;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+
+                        ctx.strokeStyle = '#27272a';
+                        ctx.lineWidth = 1 / ds;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+                        ctx.stroke();
+
+                        const ir = 4.6 / ds, endA = Math.PI * 0.72;
+                        ctx.strokeStyle = '#18181b';
+                        ctx.lineWidth = 1.35 / ds;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, ir, -Math.PI * 0.72, endA, false);
+                        ctx.stroke();
+                        const ax = cx + ir * Math.cos(endA), ay = cy + ir * Math.sin(endA);
+                        const tang = endA + Math.PI / 2, as = 2.6 / ds;
+                        ctx.beginPath();
+                        ctx.moveTo(ax + as * Math.cos(tang - 2.4), ay + as * Math.sin(tang - 2.4));
+                        ctx.lineTo(ax, ay);
+                        ctx.lineTo(ax + as * Math.cos(tang + 2.4), ay + as * Math.sin(tang + 2.4));
+                        ctx.stroke();
+                    }
+
+                    // 8 nút vuông trắng viền tối 1px chuẩn Paint 3D
+                    if (opts.showHandles) {
+                        const pts = Object.values(getHandles({ x: bx, y: by, w: r.w, h: r.h }));
+                        ctx.fillStyle = '#ffffff';
+                        ctx.strokeStyle = '#18181b';
+                        ctx.lineWidth = Math.max(0.45, 1 / ds);
+                        pts.forEach(pt => {
+                            ctx.fillRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
+                            ctx.strokeRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
+                        });
+                    }
+                    ctx.restore();
+                }
 
                 function renderCanvas(){
                     const v=getView();if(!v)return;const isSrc=v.id===state.sourceId,src=getSrc(),area=$('p_canvas-scroll-area'),cv=$('p_editor-canvas');
@@ -1407,53 +1549,143 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     $('p_canvas-stage').className=(state.zoom==='fit'||(dw<=area.clientWidth-16&&dh<=area.clientHeight-16))?'w-full h-full flex items-center justify-center':'w-max min-w-full min-h-full flex items-center justify-center';
                     all('.zoom-btn').forEach(b=>b.className=String(b.dataset.zoom)===String(state.zoom)?'zoom-btn px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#E50914] text-white':'zoom-btn px-2 py-0.5 rounded font-mono text-[11px] bg-white/[0.08] text-zinc-200');
                     if(!state.isComparingBefore&&v.textLayers.length) v.textLayers.forEach(te=>drawTextLayer(ctx,te,state.toolMode==='edittext'&&te.id===state.activeTextId));
-                    if(!state.isComparingBefore&&state.floatingPaste){const fp=state.floatingPaste;ctx.drawImage(fp.canvas,fp.x,fp.y,fp.w,fp.h);ctx.save();ctx.strokeStyle='#34d399';ctx.lineWidth=Math.max(.5,1/ds);ctx.setLineDash([4/ds,3/ds]);ctx.strokeRect(fp.x,fp.y,fp.w,fp.h);ctx.restore();}
-                    if(!state.isComparingBefore&&state.selection&&state.toolMode==='select'){const s=state.selection;ctx.save();ctx.fillStyle='rgba(56,189,248,0.12)';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.strokeStyle='#38bdf8';ctx.lineWidth=Math.max(.5,1/ds);ctx.setLineDash([5/ds,3/ds]);ctx.strokeRect(s.x,s.y,s.w,s.h);ctx.restore();}
+                    if(!state.isComparingBefore&&state.floatingPaste){
+                        const fp=state.floatingPaste;
+                        drawFloatingPaste(ctx, fp);
+                        drawPaint3DBox(ctx, fp, { ds, borderPx: 1, showHandles: true, showRotate: true, rot: fp.rot || 0 });
+                    }
+                    if(!state.isComparingBefore&&state.selection&&state.toolMode==='select'){
+                        drawPaint3DBox(ctx, state.selection, { ds, borderPx: 1, showHandles: true });
+                    }
                     if(!state.isComparingBefore&&src&&state.selectionVisible&&state.toolMode==='roi'&&!(v.skipPatch&&!isSrc)){
-                        const lw=Math.max(.25,state.roiBorderWidth/ds),du=Math.max(2.5,4/ds);
-                        state.regions.forEach((sr,idx)=>{let rx,ry,rw,rh,en;if(isSrc){en=sr.enabled;rx=sr.x;ry=sr.y;rw=sr.w;rh=sr.h;}else{const d=getEffDest(v,idx,true);en=d.enabled;rx=d.dx;ry=d.dy;rw=d.dw;rh=d.dh;}if(!en)return;const st=ROI_STYLES[idx],sel=idx===state.activeRegionIdx;ctx.fillStyle=st.fill;ctx.fillRect(rx,ry,rw,rh);ctx.save();ctx.strokeStyle=st.stroke;ctx.lineWidth=sel?lw:Math.max(.25,lw*.85);if(!sel)ctx.setLineDash([du,du*.8]);ctx.strokeRect(rx,ry,rw,rh);ctx.restore();if(sel){const hs=Math.max(3,Math.min(7,(3.6+state.roiBorderWidth)/ds));Object.values(getHandles({x:rx,y:ry,w:rw,h:rh})).forEach(pt=>{ctx.save();ctx.fillStyle='#fff';ctx.strokeStyle=st.stroke;ctx.lineWidth=Math.max(.4,lw);ctx.fillRect(pt.x-hs/2,pt.y-hs/2,hs,hs);ctx.strokeRect(pt.x-hs/2,pt.y-hs/2,hs,hs);ctx.restore();});}});
+                        state.regions.forEach((sr,idx)=>{
+                            let rx,ry,rw,rh,en;
+                            if(isSrc){en=sr.enabled;rx=sr.x;ry=sr.y;rw=sr.w;rh=sr.h;}
+                            else{const d=getEffDest(v,idx,true);en=d.enabled;rx=d.dx;ry=d.dy;rw=d.dw;rh=d.dh;}
+                            if(!en)return;
+                            const st=ROI_STYLES[idx],sel=idx===state.activeRegionIdx;
+                            drawPaint3DBox(ctx, { x:rx, y:ry, w:rw, h:rh }, {
+                                ds,
+                                borderPx: sel ? state.roiBorderWidth : Math.max(0.7, state.roiBorderWidth * 0.85),
+                                accent: st.stroke,
+                                inactive: !sel,
+                                showHandles: sel,
+                                tag: `V${idx+1}`
+                            });
+                        });
                     }
                     const vi=state.images.findIndex(i=>i.id===v.id);$('p_canvas-index-pill').textContent=`${vi+1}/${state.images.length}`;$('p_canvas-filename').textContent=v.name;$('p_canvas-dimensions').textContent=`${v.width}×${v.height} • ${Math.round(ds*100)}%`;$('p_canvas-mode-badge').textContent=isSrc?'ẢNH MẪU':(v.skipPatch?'BỎ QUA VÁ':(v.hasCustomRegions?'ẢNH RIÊNG ★':'ẢNH THƯỜNG'));
-                    cv.style.cursor={pan:'grab',roi:isSrc?'crosshair':'move',select:'crosshair',eyedropper:'copy',brush:'cell',edittext:'crosshair'}[state.toolMode]||'default';
+                    if(!state.drag.mode) cv.style.cursor={pan:'grab',roi:isSrc?'crosshair':'move',select:'crosshair',eyedropper:'copy',brush:'cell',edittext:'crosshair'}[state.toolMode]||'default';
                 }
 
                 const getPx=e=>{const r=$('p_editor-canvas').getBoundingClientRect();return{x:Math.round((e.clientX-r.left)*($('p_editor-canvas').width/(r.width||1))),y:Math.round((e.clientY-r.top)*($('p_editor-canvas').height/(r.height||1)))};};
                 const startPan=e=>{state.drag={mode:'pan',clientX:e.clientX,clientY:e.clientY,scrollLeft:$('p_canvas-scroll-area').scrollLeft,scrollTop:$('p_canvas-scroll-area').scrollTop};$('p_editor-canvas').style.cursor='grabbing';};
                 const sampleColor=(it,x,y)=>{const comp=it.id===state.sourceId?getCompositeDrawable(it):renderPatched(it,false,true),tc=mk('canvas');tc.width=tc.height=1;tc.getContext('2d').drawImage(comp,Math.max(0,Math.min(it.width-1,x)),Math.max(0,Math.min(it.height-1,y)),1,1,0,0,1,1);const d=tc.getContext('2d').getImageData(0,0,1,1).data,hex=rgbHex(d[0],d[1],d[2]);state.brushColor=hex;$('p_brush-color').value=hex;$('p_brush-hex').textContent=hex.toUpperCase();$('p_sel-fill-swatch').style.background=hex;return hex;};
                 function paintBrush(it,x0,y0,x1,y1){const x=ensureWC(it).getContext('2d'),r=Math.max(.5,state.brushSize/2),steps=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/Math.max(1,r*.28))),h=state.brushColor.replace('#',''),cr=parseInt(h.slice(0,2),16),cg=parseInt(h.slice(2,4),16),cb=parseInt(h.slice(4,6),16);x.save();for(let i=0;i<=steps;i++){const px=x0+((x1-x0)*i)/steps,py=y0+((y1-y0)*i)/steps;if(state.brushSoftness<=.02||r<2){x.globalAlpha=state.brushOpacity;x.fillStyle=state.brushColor;x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}else{const g=x.createRadialGradient(px,py,r*(1-state.brushSoftness)*.85,px,py,r);g.addColorStop(0,`rgba(${cr},${cg},${cb},${state.brushOpacity})`);g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}}x.restore();}
-                const hitText=(v,pt)=>{for(let i=v.textLayers.length-1;i>=0;i--){const r=v.textLayers[i].rect;if(pt.x>=r.x&&pt.x<=r.x+r.w&&pt.y>=r.y&&pt.y<=r.y+r.h)return v.textLayers[i];}return null;};
+                const hitText=(v,pt)=>{for(let i=v.textLayers.length-1;i>=0;i--){const te=v.textLayers[i],lp=unrotatePt(pt,te.rect,te.rot||0),r=te.rect;if(lp.x>=r.x&&lp.x<=r.x+r.w&&lp.y>=r.y&&lp.y<=r.y+r.h)return te;}return null;};
+
+                function updateHoverCursor(v, pt) {
+                    const cv = $('p_editor-canvas'), ds = Math.max(0.25, state.customZoom || 1), isSrc = v.id === state.sourceId;
+                    let cur = { pan:'grab', roi:isSrc?'crosshair':'move', select:'crosshair', eyedropper:'copy', brush:'cell', edittext:'crosshair' }[state.toolMode] || 'default';
+                    if (state.toolMode === 'select') {
+                        if (state.floatingPaste) {
+                            const h = hitPaint3DBox(pt, state.floatingPaste, ds, { showHandles:true, showRotate:true, rot:state.floatingPaste.rot||0 });
+                            if (h) cur = h.type === 'rotate' ? 'grab' : (h.type === 'handle' ? HANDLE_CURSORS[h.handle] : 'move');
+                        } else if (state.selection) {
+                            const h = hitPaint3DBox(pt, state.selection, ds, { showHandles:true });
+                            if (h) cur = h.type === 'handle' ? HANDLE_CURSORS[h.handle] : 'move';
+                        }
+                    } else if (state.toolMode === 'edittext') {
+                        const at = getActiveText();
+                        if (at) {
+                            const h = hitPaint3DBox(pt, at.rect, ds, { showHandles:true, showRotate:true, rot:at.rot||0 });
+                            if (h) cur = h.type === 'rotate' ? 'grab' : (h.type === 'handle' ? HANDLE_CURSORS[h.handle] : 'move');
+                        } else if (hitText(v, pt)) cur = 'move';
+                    } else if (state.toolMode === 'roi' && state.selectionVisible && !(v.skipPatch && !isSrc)) {
+                        const ar = isSrc ? state.regions[state.activeRegionIdx] : (() => { const d = getEffDest(v, state.activeRegionIdx, true); return { enabled:d.enabled, x:d.dx, y:d.dy, w:d.dw, h:d.dh }; })();
+                        if (ar && ar.enabled) {
+                            const h = hitPaint3DBox(pt, ar, ds, { showHandles:true });
+                            if (h) cur = h.type === 'handle' ? HANDLE_CURSORS[h.handle] : 'move';
+                        }
+                    }
+                    cv.style.cursor = cur;
+                }
 
                 $('p_editor-canvas').addEventListener('dblclick',e=>{const v=getView();if(!v||!v.textLayers.length)return;const hit=hitText(v,getPx(e));if(hit){state.activeTextId=hit.id;setToolMode('edittext');syncEtUI();renderCanvas();}});
                 $('p_editor-canvas').addEventListener('mousedown',e=>{
                     const v=getView();if(!v)return;if(e.button===1||(e.button===0&&(e.shiftKey||state.toolMode==='pan'))){e.preventDefault();startPan(e);return;}if(e.button!==0)return;
-                    const pt=getPx(e),isSrc=v.id===state.sourceId,hr=Math.max(8,Math.round(12/Math.max(.25,state.customZoom||1)));
+                    const pt=getPx(e),isSrc=v.id===state.sourceId,ds=Math.max(.25,state.customZoom||1);
                     if(state.toolMode==='eyedropper'){const hex=sampleColor(v,pt.x,pt.y);state.drag={mode:'eyedropper'};toast(`Đã lấy màu ${hex.toUpperCase()}`,'success');return;}
                     if(state.toolMode==='brush'){pushUndo(v);paintBrush(v,pt.x,pt.y,pt.x,pt.y);state.drag={mode:'brush',lastX:pt.x,lastY:pt.y};renderCanvas();return;}
-                    if(state.toolMode==='select'){if(state.floatingPaste){const fp=state.floatingPaste;if(pt.x>=fp.x&&pt.x<=fp.x+fp.w&&pt.y>=fp.y&&pt.y<=fp.y+fp.h){state.drag={mode:'move-paste',startX:pt.x,startY:pt.y,initialRect:{x:fp.x,y:fp.y}};return;}}if(state.selection&&pt.x>=state.selection.x&&pt.x<=state.selection.x+state.selection.w&&pt.y>=state.selection.y&&pt.y<=state.selection.y+state.selection.h){state.drag={mode:'move-sel',startX:pt.x,startY:pt.y,initialRect:{...state.selection}};return;}state.selection={x:Math.max(0,Math.min(v.width-2,pt.x)),y:Math.max(0,Math.min(v.height-2,pt.y)),w:2,h:2};state.drag={mode:'draw-sel',startX:state.selection.x,startY:state.selection.y};renderCanvas();return;}
+                    if(state.toolMode==='select'){
+                        if(state.floatingPaste){
+                            const fp=state.floatingPaste, h=hitPaint3DBox(pt,fp,ds,{showHandles:true,showRotate:true,rot:fp.rot||0});
+                            if(h){
+                                if(h.type==='rotate'){state.drag={mode:'rotate-paste'};return;}
+                                if(h.type==='handle'){state.drag={mode:'resize-paste',handle:h.handle,startX:pt.x,startY:pt.y,initialRect:{x:fp.x,y:fp.y,w:fp.w,h:fp.h}};return;}
+                                state.drag={mode:'move-paste',startX:pt.x,startY:pt.y,initialRect:{x:fp.x,y:fp.y}};return;
+                            }
+                        }
+                        if(state.selection){
+                            const h=hitPaint3DBox(pt,state.selection,ds,{showHandles:true});
+                            if(h){
+                                if(h.type==='handle'){state.drag={mode:'resize-sel',handle:h.handle,startX:pt.x,startY:pt.y,initialRect:{...state.selection}};return;}
+                                state.drag={mode:'move-sel',startX:pt.x,startY:pt.y,initialRect:{...state.selection}};return;
+                            }
+                        }
+                        state.selection={x:Math.max(0,Math.min(v.width-2,pt.x)),y:Math.max(0,Math.min(v.height-2,pt.y)),w:2,h:2};state.drag={mode:'draw-sel',startX:state.selection.x,startY:state.selection.y};renderCanvas();return;
+                    }
                     if(state.toolMode==='edittext'){
                         const at=getActiveText();
-                        if(at)for(const[k,hp]of Object.entries(getHandles(at.rect)))if(Math.abs(pt.x-hp.x)<=hr&&Math.abs(pt.y-hp.y)<=hr){pushUndo(v);state.drag={mode:'resize-et',handle:k,startX:pt.x,startY:pt.y,initialRect:{...at.rect,initSize:at.size}};return;}
+                        if(at){
+                            const h=hitPaint3DBox(pt,at.rect,ds,{showHandles:true,showRotate:true,rot:at.rot||0});
+                            if(h&&h.type==='rotate'){pushUndo(v);state.drag={mode:'rotate-et'};return;}
+                            if(h&&h.type==='handle'){pushUndo(v);state.drag={mode:'resize-et',handle:h.handle,startX:pt.x,startY:pt.y,initialRect:{...at.rect,initSize:at.size}};return;}
+                        }
                         const hit=hitText(v,pt);
                         if(hit){state.activeTextId=hit.id;pushUndo(v);state.drag={mode:'move-et',startX:pt.x,startY:pt.y,initialRect:{...hit.rect}};syncEtUI();renderCanvas();return;}
                         state.activeTextId=null;syncEtUI();state.selection={x:Math.max(0,Math.min(v.width-4,pt.x)),y:Math.max(0,Math.min(v.height-4,pt.y)),w:4,h:4};state.drag={mode:'draw-et',startX:state.selection.x,startY:state.selection.y};renderCanvas();return;
                     }
                     if(!state.selectionVisible||(!isSrc&&v.skipPatch)){e.preventDefault();startPan(e);return;}
-                    if(isSrc){const ar=state.regions[state.activeRegionIdx];if(ar&&ar.enabled){for(const[k,hp]of Object.entries(getHandles(ar)))if(Math.abs(pt.x-hp.x)<=hr&&Math.abs(pt.y-hp.y)<=hr){state.drag={mode:'resize-src',handle:k,startX:pt.x,startY:pt.y,initialRect:{...ar}};return;}if(pt.x>=ar.x&&pt.x<=ar.x+ar.w&&pt.y>=ar.y&&pt.y<=ar.y+ar.h){state.drag={mode:'move-src',startX:pt.x,startY:pt.y,initialRect:{...ar}};return;}}const ho=state.regions.findIndex((r,i)=>i!==state.activeRegionIdx&&r.enabled&&pt.x>=r.x&&pt.x<=r.x+r.w&&pt.y>=r.y&&pt.y<=r.y+r.h);if(ho!==-1){state.activeRegionIdx=ho;state.drag={mode:'move-src',startX:pt.x,startY:pt.y,initialRect:{...state.regions[ho]}};syncControls();syncCustomPanel();renderCanvas();return;}const reg=state.regions[state.activeRegionIdx];if(!reg.enabled){startPan(e);return;}reg.x=Math.max(0,Math.min(v.width-4,pt.x));reg.y=Math.max(0,Math.min(v.height-4,pt.y));reg.w=reg.h=4;state.drag={mode:'draw-src',startX:reg.x,startY:reg.y};markDirty();syncControls();renderCanvas();return;}
-                    const ad=getEffDest(v,state.activeRegionIdx,true);if(ad.enabled){const ro={x:ad.dx,y:ad.dy,w:ad.dw,h:ad.dh};for(const[k,hp]of Object.entries(getHandles(ro)))if(Math.abs(pt.x-hp.x)<=hr&&Math.abs(pt.y-hp.y)<=hr){ensureSlot(v,state.activeRegionIdx);state.drag={mode:'resize-dst',handle:k,startX:pt.x,startY:pt.y,initialRect:ro};return;}if(pt.x>=ro.x&&pt.x<=ro.x+ro.w&&pt.y>=ro.y&&pt.y<=ro.y+ro.h){ensureSlot(v,state.activeRegionIdx);state.drag={mode:'move-dst',startX:pt.x,startY:pt.y,initialRect:ro};return;}ensureSlot(v,state.activeRegionIdx);state.drag={mode:'move-dst',startX:pt.x,startY:pt.y,initialRect:ro};}else startPan(e);
+                    if(isSrc){
+                        const ar=state.regions[state.activeRegionIdx];
+                        if(ar&&ar.enabled){
+                            const h=hitPaint3DBox(pt,ar,ds,{showHandles:true});
+                            if(h&&h.type==='handle'){state.drag={mode:'resize-src',handle:h.handle,startX:pt.x,startY:pt.y,initialRect:{...ar}};return;}
+                            if(h&&h.type==='inside'){state.drag={mode:'move-src',startX:pt.x,startY:pt.y,initialRect:{...ar}};return;}
+                        }
+                        const ho=state.regions.findIndex((r,i)=>i!==state.activeRegionIdx&&r.enabled&&pt.x>=r.x&&pt.x<=r.x+r.w&&pt.y>=r.y&&pt.y<=r.y+r.h);
+                        if(ho!==-1){state.activeRegionIdx=ho;state.drag={mode:'move-src',startX:pt.x,startY:pt.y,initialRect:{...state.regions[ho]}};syncControls();syncCustomPanel();renderCanvas();return;}
+                        const reg=state.regions[state.activeRegionIdx];if(!reg.enabled){startPan(e);return;}
+                        reg.x=Math.max(0,Math.min(v.width-4,pt.x));reg.y=Math.max(0,Math.min(v.height-4,pt.y));reg.w=reg.h=4;state.drag={mode:'draw-src',startX:reg.x,startY:reg.y};markDirty();syncControls();renderCanvas();return;
+                    }
+                    const ad=getEffDest(v,state.activeRegionIdx,true);
+                    if(ad.enabled){
+                        const ro={x:ad.dx,y:ad.dy,w:ad.dw,h:ad.dh}, h=hitPaint3DBox(pt,ro,ds,{showHandles:true});
+                        if(h&&h.type==='handle'){ensureSlot(v,state.activeRegionIdx);state.drag={mode:'resize-dst',handle:h.handle,startX:pt.x,startY:pt.y,initialRect:ro};return;}
+                        ensureSlot(v,state.activeRegionIdx);state.drag={mode:'move-dst',startX:pt.x,startY:pt.y,initialRect:ro};
+                    }else startPan(e);
                 });
                 $('p_canvas-scroll-area').addEventListener('mousedown',e=>{if(e.target===$('p_editor-canvas')||(e.button!==0&&e.button!==1)||!getView())return;e.preventDefault();startPan(e);});
                 window.addEventListener('mousemove',e=>{
                     if(SuiteCoordinator.activeTool!=='patcher')return;const v=getView();if(!v)return;const r=$('p_editor-canvas').getBoundingClientRect();
-                    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){const c=getPx(e);$('p_cursor-pixel-readout').textContent=`X: ${c.x}, Y: ${c.y}`;}
+                    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+                        const c=getPx(e);$('p_cursor-pixel-readout').textContent=`X: ${c.x}, Y: ${c.y}`;
+                        if(!state.drag.mode) updateHoverCursor(v, c);
+                    }
                     if(!state.drag.mode)return;const m=state.drag.mode;if(m==='pan'){$('p_canvas-scroll-area').scrollLeft=state.drag.scrollLeft-(e.clientX-state.drag.clientX);$('p_canvas-scroll-area').scrollTop=state.drag.scrollTop-(e.clientY-state.drag.clientY);return;}
                     const pt=getPx(e),init=state.drag.initialRect;
                     if(m==='eyedropper'){sampleColor(v,pt.x,pt.y);return;}
                     if(m==='brush'){paintBrush(v,state.drag.lastX,state.drag.lastY,pt.x,pt.y);state.drag.lastX=pt.x;state.drag.lastY=pt.y;renderCanvas();return;}
-                    if(m==='draw-sel'||m==='draw-et'){const x1=Math.max(0,Math.min(v.width,state.drag.startX)),y1=Math.max(0,Math.min(v.height,state.drag.startY)),x2=Math.max(0,Math.min(v.width,pt.x)),y2=Math.max(0,Math.min(v.height,pt.y));state.selection={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.max(4,Math.abs(x2-x1)),h:Math.max(4,Math.abs(y2-y1))};renderCanvas();if(m==='draw-et'){const x=$('p_editor-canvas').getContext('2d'),s=state.selection;x.save();x.strokeStyle='#fbbf24';x.fillStyle='rgba(251,191,36,0.14)';x.lineWidth=Math.max(.8,1.2/(state.customZoom||1));x.fillRect(s.x,s.y,s.w,s.h);x.strokeRect(s.x,s.y,s.w,s.h);x.restore();}return;}
+                    if(m==='draw-sel'||m==='draw-et'){const x1=Math.max(0,Math.min(v.width,state.drag.startX)),y1=Math.max(0,Math.min(v.height,state.drag.startY)),x2=Math.max(0,Math.min(v.width,pt.x)),y2=Math.max(0,Math.min(v.height,pt.y));state.selection={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.max(4,Math.abs(x2-x1)),h:Math.max(4,Math.abs(y2-y1))};renderCanvas();if(m==='draw-et'){drawPaint3DBox($('p_editor-canvas').getContext('2d'),state.selection,{ds:state.customZoom,borderPx:1,showHandles:false});}return;}
                     if(m==='move-sel'&&init){state.selection.x=Math.max(0,Math.min(v.width-init.w,init.x+(pt.x-state.drag.startX)));state.selection.y=Math.max(0,Math.min(v.height-init.h,init.y+(pt.y-state.drag.startY)));renderCanvas();return;}
+                    if(m==='resize-sel'&&init){let l=init.x,t=init.y,ri=init.x+init.w,b=init.y+init.h,h=state.drag.handle;if(h.includes('w'))l=Math.max(0,Math.min(ri-4,pt.x));if(h.includes('e'))ri=Math.min(v.width,Math.max(l+4,pt.x));if(h.includes('n'))t=Math.max(0,Math.min(b-4,pt.y));if(h.includes('s'))b=Math.min(v.height,Math.max(t+4,pt.y));state.selection={x:l,y:t,w:Math.max(4,ri-l),h:Math.max(4,b-t)};renderCanvas();return;}
                     if(m==='move-paste'&&init&&state.floatingPaste){state.floatingPaste.x=init.x+(pt.x-state.drag.startX);state.floatingPaste.y=init.y+(pt.y-state.drag.startY);renderCanvas();return;}
+                    if(m==='resize-paste'&&init&&state.floatingPaste){const lp=unrotatePt(pt,init,state.floatingPaste.rot||0);let l=init.x,t=init.y,ri=init.x+init.w,b=init.y+init.h,h=state.drag.handle;if(h.includes('w'))l=Math.min(ri-6,lp.x);if(h.includes('e'))ri=Math.max(l+6,lp.x);if(h.includes('n'))t=Math.min(b-6,lp.y);if(h.includes('s'))b=Math.max(t+6,lp.y);state.floatingPaste.x=l;state.floatingPaste.y=t;state.floatingPaste.w=Math.max(6,ri-l);state.floatingPaste.h=Math.max(6,b-t);renderCanvas();return;}
+                    if(m==='rotate-paste'&&state.floatingPaste){const fp=state.floatingPaste,cx=fp.x+fp.w/2,cy=fp.y+fp.h/2;let deg=Math.round((Math.atan2(pt.y-cy,pt.x-cx)*180/Math.PI+90)*2)/2;if(deg>180)deg-=360;if(deg<-180)deg+=360;if(e.shiftKey)deg=Math.round(deg/15)*15;else if(Math.abs(deg)<=2)deg=0;fp.rot=deg;renderCanvas();return;}
                     if(m==='move-et'&&init){const te=getActiveText();if(!te)return;te.rect.x=Math.max(-te.rect.w+8,Math.min(v.width-8,init.x+(pt.x-state.drag.startX)));te.rect.y=Math.max(-te.rect.h+8,Math.min(v.height-8,init.y+(pt.y-state.drag.startY)));renderCanvas();return;}
-                    if(m==='resize-et'&&init){const te=getActiveText();if(!te)return;let l=init.x,t=init.y,ri=init.x+init.w,b=init.y+init.h,h=state.drag.handle;if(h.includes('w'))l=Math.min(ri-10,pt.x);if(h.includes('e'))ri=Math.max(l+10,pt.x);if(h.includes('n'))t=Math.min(b-10,pt.y);if(h.includes('s'))b=Math.max(t+10,pt.y);te.rect={x:l,y:t,w:Math.max(10,ri-l),h:Math.max(10,b-t)};if(te.autoFit)fitTextToBox(te);else te.size=Math.max(6,Math.min(260,Math.round(init.initSize*Math.min(te.rect.w/Math.max(1,init.w),te.rect.h/Math.max(1,init.h))*2)/2));$('p_et-size').value=te.size;renderCanvas();return;}
+                    if(m==='resize-et'&&init){const te=getActiveText();if(!te)return;const lp=unrotatePt(pt,init,te.rot||0);let l=init.x,t=init.y,ri=init.x+init.w,b=init.y+init.h,h=state.drag.handle;if(h.includes('w'))l=Math.min(ri-10,lp.x);if(h.includes('e'))ri=Math.max(l+10,lp.x);if(h.includes('n'))t=Math.min(b-10,lp.y);if(h.includes('s'))b=Math.max(t+10,lp.y);te.rect={x:l,y:t,w:Math.max(10,ri-l),h:Math.max(10,b-t)};if(te.autoFit)fitTextToBox(te);else te.size=Math.max(6,Math.min(260,Math.round(init.initSize*Math.min(te.rect.w/Math.max(1,init.w),te.rect.h/Math.max(1,init.h))*2)/2));$('p_et-size').value=te.size;renderCanvas();return;}
+                    if(m==='rotate-et'){const te=getActiveText();if(!te)return;const cx=te.rect.x+te.rect.w/2,cy=te.rect.y+te.rect.h/2;let deg=Math.round((Math.atan2(pt.y-cy,pt.x-cx)*180/Math.PI+90)*2)/2;if(deg>180)deg-=360;if(deg<-180)deg+=360;if(e.shiftKey)deg=Math.round(deg/15)*15;else if(Math.abs(deg)<=2)deg=0;te.rot=deg;$('p_et-rot').value=deg;$('p_et-rot-v').textContent=`${deg}°`;markImageDirty(v);renderCanvas();return;}
                     if(m==='draw-src'){const reg=state.regions[state.activeRegionIdx],x1=Math.max(0,Math.min(v.width,state.drag.startX)),y1=Math.max(0,Math.min(v.height,state.drag.startY)),x2=Math.max(0,Math.min(v.width,pt.x)),y2=Math.max(0,Math.min(v.height,pt.y));reg.x=Math.min(x1,x2);reg.y=Math.min(y1,y2);reg.w=Math.max(8,Math.abs(x2-x1));reg.h=Math.max(8,Math.abs(y2-y1));markDirty();syncControls();renderCanvas();return;}
                     if(m==='move-src'&&init){const reg=state.regions[state.activeRegionIdx];reg.x=Math.max(0,Math.min(v.width-init.w,init.x+(pt.x-state.drag.startX)));reg.y=Math.max(0,Math.min(v.height-init.h,init.y+(pt.y-state.drag.startY)));markDirty();syncControls();renderCanvas();return;}
                     if(m==='resize-src'&&init){const reg=state.regions[state.activeRegionIdx];let l=init.x,t=init.y,ri=init.x+init.w,b=init.y+init.h,h=state.drag.handle;if(h.includes('w'))l=Math.max(0,Math.min(ri-8,pt.x));if(h.includes('e'))ri=Math.min(v.width,Math.max(l+8,pt.x));if(h.includes('n'))t=Math.max(0,Math.min(b-8,pt.y));if(h.includes('s'))b=Math.min(v.height,Math.max(t+8,pt.y));reg.x=l;reg.y=t;reg.w=Math.max(8,ri-l);reg.h=Math.max(8,b-t);markDirty();syncControls();renderCanvas();return;}
@@ -1464,15 +1696,15 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if(!state.drag.mode)return;const p=state.drag.mode;state.drag.mode=state.drag.handle=null;const v=getView();
                     if(p==='brush'&&v){markImageDirty(v);refreshEdit(v);}
                     else if(p==='draw-et'&&v&&state.selection&&state.selection.w>=8&&state.selection.h>=8){pushUndo(v);const ly=analyzeText(v,state.selection);v.textLayers.push(ly);state.activeTextId=ly.id;state.selection=null;markImageDirty(v);syncEtUI();refreshEdit(v);$('p_et-text').focus();}
-                    else if((p==='move-et'||p==='resize-et')&&v){const te=getActiveText();if(te&&te.bgMode==='inpaint')te.inpaintCanvas=buildBgPatch(getBaseDw(v),te.rect,'inpaint',te.bgColor,te.noiseStd);markImageDirty(v);syncEtUI();refreshEdit(v);}
+                    else if((p==='move-et'||p==='resize-et'||p==='rotate-et')&&v){const te=getActiveText();if(te&&te.bgMode==='inpaint')te.inpaintCanvas=buildBgPatch(getBaseDw(v),te.rect,'inpaint',te.bgColor,te.noiseStd);markImageDirty(v);syncEtUI();refreshEdit(v);}
                     else if(p==='move-dst'||p==='resize-dst'){renderImageList();renderCanvas();}
                     else renderCanvas();
                 });
 
                 function setToolMode(m){state.toolMode=m;all('.p-tool-btn').forEach(b=>b.className=b.dataset.tmode===m?'p-tool-btn px-2 py-0.5 rounded font-bold bg-[#E50914] text-white':`p-tool-btn px-2 py-0.5 rounded ${b.dataset.tmode==='edittext'?'text-amber-200 font-semibold':'text-zinc-200'} hover:text-white`);$('p_tool-subbar').classList.toggle('hidden',!['select','eyedropper','brush','edittext'].includes(m));$('p_sub-select').classList.toggle('hidden',m!=='select');$('p_sub-select').classList.toggle('flex',m==='select');$('p_sub-brush').classList.toggle('hidden',m!=='brush'&&m!=='eyedropper');$('p_sub-brush').classList.toggle('flex',m==='brush'||m==='eyedropper');$('p_eyedropper-tip').classList.toggle('hidden',m!=='eyedropper');$('p_sub-edittext').classList.toggle('hidden',m!=='edittext');$('p_sub-edittext').classList.toggle('flex',m==='edittext');syncEtUI();renderCanvas();}
                 const copySel=()=>{const v=getView(),s=state.selection;if(!v||!s||s.w<2||s.h<2)return toast('Kéo chọn vùng trên ảnh trước.');const srcDw=v.id===state.sourceId?getCompositeDrawable(v):renderPatched(v,false,true),c=mk('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(srcDw,Math.round(s.x),Math.round(s.y),c.width,c.height,0,0,c.width,c.height);state.pixelClipboard=c;toast(`Đã Copy ${c.width}×${c.height}px!`,'success');};
-                const pasteSel=()=>{const v=getView();if(!v||!state.pixelClipboard)return toast('Chưa có vùng Copy.');state.floatingPaste={canvas:state.pixelClipboard,x:Math.max(0,state.selection?Math.min(v.width-state.pixelClipboard.width,state.selection.x+14):Math.round((v.width-state.pixelClipboard.width)/2)),y:Math.max(0,state.selection?Math.min(v.height-state.pixelClipboard.height,state.selection.y+14):Math.round((v.height-state.pixelClipboard.height)/2)),w:state.pixelClipboard.width,h:state.pixelClipboard.height};$('p_paste-actions').classList.remove('hidden');$('p_paste-actions').classList.add('flex');renderCanvas();};
-                const commitPaste=()=>{const v=getView(),fp=state.floatingPaste;if(!v||!fp)return;pushUndo(v);ensureWC(v).getContext('2d').drawImage(fp.canvas,Math.round(fp.x),Math.round(fp.y),Math.round(fp.w),Math.round(fp.h));state.floatingPaste=null;$('p_paste-actions').classList.add('hidden');$('p_paste-actions').classList.remove('flex');markImageDirty(v);refreshEdit(v);toast('Đã chốt dán! Nhấn Ctrl+S để lưu ảnh.','success');};
+                const pasteSel=()=>{const v=getView();if(!v||!state.pixelClipboard)return toast('Chưa có vùng Copy.');state.floatingPaste={canvas:state.pixelClipboard,x:Math.max(0,state.selection?Math.min(v.width-state.pixelClipboard.width,state.selection.x+14):Math.round((v.width-state.pixelClipboard.width)/2)),y:Math.max(0,state.selection?Math.min(v.height-state.pixelClipboard.height,state.selection.y+14):Math.round((v.height-state.pixelClipboard.height)/2)),w:state.pixelClipboard.width,h:state.pixelClipboard.height,rot:0};$('p_paste-actions').classList.remove('hidden');$('p_paste-actions').classList.add('flex');renderCanvas();};
+                const commitPaste=()=>{const v=getView(),fp=state.floatingPaste;if(!v||!fp)return;pushUndo(v);drawFloatingPaste(ensureWC(v).getContext('2d'),fp);state.floatingPaste=null;$('p_paste-actions').classList.add('hidden');$('p_paste-actions').classList.remove('flex');markImageDirty(v);refreshEdit(v);toast('Đã chốt dán! Nhấn Ctrl+S để lưu ảnh.','success');};
                 const fillSel=()=>{const v=getView(),s=state.selection;if(!v||!s||s.w<2||s.h<2)return toast('Kéo chọn vùng trước.');pushUndo(v);const x=ensureWC(v).getContext('2d');x.save();x.globalAlpha=state.brushOpacity;x.fillStyle=state.brushColor;x.fillRect(Math.round(s.x),Math.round(s.y),Math.round(s.w),Math.round(s.h));x.restore();markImageDirty(v);refreshEdit(v);toast(`Đã tô màu ${state.brushColor.toUpperCase()}!`,'success');};
                 const delActiveText=()=>{const v=getView();if(!v||!state.activeTextId)return;pushUndo(v);v.textLayers=v.textLayers.filter(l=>l.id!==state.activeTextId);state.activeTextId=null;markImageDirty(v);syncEtUI();refreshEdit(v);toast('Đã xóa lớp chữ!');};
                 const doneText=()=>{const v=getView();state.activeTextId=null;syncEtUI();if(v){markImageDirty(v);refreshEdit(v);}toast('Đã hoàn tất chữ! Nhấn Ctrl+S để lưu ảnh.','success');};
