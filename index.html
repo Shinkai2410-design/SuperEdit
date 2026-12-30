@@ -420,13 +420,15 @@
                                 <input type="color" id="p_et-bgcolor" value="#ffffff" class="w-5 h-5 border-0 bg-transparent shrink-0">
                             </div>
                             <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-                                <div><div class="flex justify-between text-zinc-300"><span>Mềm</span><span id="p_et-blur-v" class="font-mono">0.2</span></div><input type="range" id="p_et-blur" min="0" max="2" step="0.1" value="0.2" class="w-full"></div>
-                                <div><div class="flex justify-between text-zinc-300"><span>Rõ</span><span id="p_et-opa-v" class="font-mono">98%</span></div><input type="range" id="p_et-opa" min="30" max="100" step="1" value="98" class="w-full"></div>
+                                <div><div class="flex justify-between text-zinc-300"><span>Mềm</span><span id="p_et-blur-v" class="font-mono">0.8</span></div><input type="range" id="p_et-blur" min="0" max="3.5" step="0.1" value="0.8" class="w-full"></div>
+                                <div><div class="flex justify-between text-zinc-300"><span>Rõ</span><span id="p_et-opa-v" class="font-mono">94%</span></div><input type="range" id="p_et-opa" min="30" max="100" step="1" value="94" class="w-full"></div>
                                 <div><div class="flex justify-between text-zinc-300"><span>Xoay</span><span id="p_et-rot-v" class="font-mono">0°</span></div><input type="range" id="p_et-rot" min="-180" max="180" step="0.5" value="0" class="w-full"></div>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                            <div class="grid grid-cols-3 gap-1.5 text-[10px]">
                                 <div><div class="flex justify-between text-zinc-300"><span>Loe viền</span><span id="p_et-glow-v" class="font-mono">0.5</span></div><input type="range" id="p_et-glow" min="0" max="3" step="0.1" value="0.5" class="w-full"></div>
-                                <div><div class="flex justify-between text-zinc-300"><span>Hạt nền</span><span id="p_et-grain-v" class="font-mono">3</span></div><input type="range" id="p_et-grain" min="0" max="20" step="0.5" value="3" class="w-full"></div>
+                                <div><div class="flex justify-between text-zinc-300"><span>Hạt ảnh</span><span id="p_et-grain-v" class="font-mono">3</span></div><input type="range" id="p_et-grain" min="0" max="20" step="0.5" value="3" class="w-full"></div>
+                                <div><div class="flex justify-between text-zinc-300"><span>Hòa ảnh</span><span id="p_et-jpeg-v" class="font-mono">60%</span></div><input type="range" id="p_et-jpeg" min="0" max="100" step="5" value="60" class="w-full"></div>
+                            </div>
                             </div>
                             <p class="text-[9px] text-zinc-400">Click kéo chữ để dời • Kéo 8 góc để phóng to/nhỏ • Phím ↑↓←→ nhích từng pixel.</p>
                         </div>
@@ -889,7 +891,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     const c = mk('canvas'); c.width = Math.ceil(size * 4.4) + 8; c.height = Math.ceil(size * 1.4) + 8;
                     const x = c.getContext('2d'); x.font = `400 ${size}px ${DEF_FONT}`; x.fillText('水道工事', 4, size * 1.1);
                     let best = { soft: 0, gap: Infinity };
-                    for (let soft = 0; soft <= 2.001; soft += 0.1) {
+                    for (let soft = 0; soft <= 3.001; soft += 0.1) {
                         const a = alphaOf(degrade(c, c.width, c.height, soft)), gap = Math.abs(edgeWidth(a, c.width, c.height) - target);
                         if (gap < best.gap) best = { soft: Math.round(soft * 10) / 10, gap, stroke: strokeStats(toMask(a, c.width, c.height)).stroke };
                     }
@@ -1094,26 +1096,27 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                             const u = i % rw, v = i / rw | 0;
                             l = Math.min(l, u); t = Math.min(t, v); r = Math.max(r, u + 1); b = Math.max(b, v + 1);
                         }
-                        if (dist[i] >= peak * 0.90) for (let k = 0; k < 3; k++) col[k].push(p[i * 4 + k]);
+                        if (dist[i] >= peak * 0.78) for (let k = 0; k < 3; k++) col[k].push(p[i * 4 + k]);
                     }
                     if (r <= l) { l = 0; t = rh * 0.15; r = rw; b = rh * 0.85; }
                     const inkH = b - t, size = inkH * 1.08;
                     const st = strokeStats(toMask(alpha, rw, rh)), ref = matchSoftness(size, edgeWidth(alpha, rw, rh));
                     const fgRgb = col[0].length ? col.map(med) : [17, 17, 17];
                     const lightOnDark = (fgRgb[0] + fgRgb[1] + fgRgb[2]) > (bg[0] + bg[1] + bg[2]);
-                    const optShift = lightOnDark ? -20 : 0;
-                    const wt = String(Math.max(250, Math.min(750, Math.round((400 + optShift + 0.6 * (st.stroke - ref.stroke) / (size * 0.00013)) / 5) * 5)));
+                    const optShift = lightOnDark ? -45 : -15;
+                    const wt = String(Math.max(250, Math.min(750, Math.round((400 + optShift + 0.52 * (st.stroke - ref.stroke) / (size * 0.00013)) / 5) * 5)));
                     const haloRatio = haloPx / Math.max(1, corePx);
-                    const glow = Math.round(Math.max(0, Math.min(2.2, (haloRatio - 0.18) * (lightOnDark ? 1.5 : 0.9))) * 10) / 10;
-                    const blur = Math.round(Math.max(0, Math.min(1.4, ref.soft * (glow > 0.3 ? 0.75 : 1))) * 10) / 10;
-                    return { home: { x: rx, y: ry, w: rw, h: rh }, ink: { x: l / rw, y: t / rh, h: inkH / rh }, color: rgbHex(...fgRgb), wt, blur, glow, grain, bg: rgbHex(...bg), bgEdges, cropUrl: c.toDataURL('image/png'), found: col[0].length > 0 && peak > 40 };
+                    const glow = Math.round(Math.max(0, Math.min(2.4, (haloRatio - 0.16) * (lightOnDark ? 1.4 : 0.85))) * 10) / 10;
+                    const blur = Math.round(Math.max(0.2, Math.min(2.8, ref.soft)) * 10) / 10;
+                    const jpeg = Math.min(90, Math.max(35, Math.round((45 + blur * 18) / 5) * 5));
+                    return { home: { x: rx, y: ry, w: rw, h: rh }, ink: { x: l / rw, y: t / rh, h: inkH / rh }, color: rgbHex(...fgRgb), wt, blur, glow, grain, jpeg, bg: rgbHex(...bg), bgEdges, cropUrl: c.toDataURL('image/png'), found: col[0].length > 0 && peak > 40 };
                 }
 
                 function analyzeText(it, rect) {
                     const m = measureInk(it, rect);
                     const layer = { id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), rect: { ...m.home }, home: m.home, ink: m.ink,
                         text: '', font: DEF_FONT, weight: m.wt, size: 18, autoFit: true, spacing: 0, scaleX: 100, color: m.color, strokeOn: false, strokeColor: '#000000', strokeW: 2,
-                        bgMode: keepBg, bgColor: m.bg, bgOrig: m.bg, bgEdges: m.bgEdges, blur: m.blur, glow: m.glow, grain: m.grain, opacity: 98, rot: 0, noiseStd: m.grain, cropUrl: m.cropUrl,
+                        bgMode: keepBg, bgColor: m.bg, bgOrig: m.bg, bgEdges: m.bgEdges, blur: m.blur, glow: m.glow, grain: m.grain, jpeg: m.jpeg, opacity: 95, rot: 0, noiseStd: m.grain, cropUrl: m.cropUrl,
                         inpaintCanvas: null, patch: buildBgPatch(getBaseDw(it), m.home, 'inpaint', '', 0, true) };
                     fitTextToBox(layer); return layer;
                 }
@@ -1146,32 +1149,131 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if (!m.found) return toast('Không thấy nét chữ trong khung.', 'error');
                     pushUndo(v);
                     const cur = v.textLayers.find(l => l.id === te.id);
-                    Object.assign(cur, { color: m.color, weight: m.wt, blur: m.blur, glow: m.glow, grain: m.grain, opacity: 98 });
+                    Object.assign(cur, { color: m.color, weight: m.wt, blur: m.blur, glow: m.glow, grain: m.grain, jpeg: m.jpeg, opacity: 95 });
                     markImageDirty(v); syncEtUI(); refreshEdit(v); toast(`Đã lấy nét: ${m.color.toUpperCase()} • đậm ${m.wt} • loe ${m.glow} • hạt ${m.grain}`, 'success');
                 });
                 window.addEventListener('keydown', e => { if (armed && e.key === 'Escape') { e.stopImmediatePropagation(); arm(false); } }, true);
 
+                function applyPhotoRealism(pc, ux, uy, boxes, jAmt, grain) {
+                    if (jAmt <= 0.01 && grain <= 0.2) return;
+                    const W = pc.width, H = pc.height;
+                    if (W < 4 || H < 4) return;
+                    const x = pc.getContext('2d', { willReadFrequently: true });
+                    const img = x.getImageData(0, 0, W, H), d = img.data, N = W * H;
+                    const Y = new Float32Array(N), Cb = new Float32Array(N), Cr = new Float32Array(N);
+                    for (let i = 0; i < N; i++) {
+                        const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+                        Y[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+                        Cb[i] = -0.168736 * r - 0.331264 * g + 0.5 * b;
+                        Cr[i] = 0.5 * r - 0.418688 * g - 0.081312 * b;
+                    }
+                    // Nén màu JPEG 4:2:0 (giảm độ phân giải Cb/Cr theo khối 2x2 → tạo viền ám màu tự nhiên y như ảnh chụp JPEG)
+                    const CbS = new Float32Array(N), CrS = new Float32Array(N);
+                    for (let v = 0; v < H; v += 2) {
+                        const v2 = Math.min(H - 1, v + 1);
+                        for (let u = 0; u < W; u += 2) {
+                            const u2 = Math.min(W - 1, u + 1);
+                            const i0 = v * W + u, i1 = v * W + u2, i2 = v2 * W + u, i3 = v2 * W + u2;
+                            const acb = (Cb[i0] + Cb[i1] + Cb[i2] + Cb[i3]) * 0.25;
+                            const acr = (Cr[i0] + Cr[i1] + Cr[i2] + Cr[i3]) * 0.25;
+                            CbS[i0] = CbS[i1] = CbS[i2] = CbS[i3] = acb;
+                            CrS[i0] = CrS[i1] = CrS[i2] = CrS[i3] = acr;
+                        }
+                    }
+                    // Làm mềm nhẹ kênh màu thêm 1 lượt khi Hòa ảnh > 45% (giống ảnh nén nhiều lần / camera điện thoại)
+                    const extraC = Math.max(0, (jAmt - 0.45) / 0.55);
+                    const CbF = extraC > 0.02 ? new Float32Array(CbS) : CbS;
+                    const CrF = extraC > 0.02 ? new Float32Array(CrS) : CrS;
+                    if (extraC > 0.02) {
+                        for (let v = 1; v < H - 1; v++) for (let u = 1; u < W - 1; u++) {
+                            const i = v * W + u;
+                            const mb = (CbS[i] * 2 + CbS[i - 1] + CbS[i + 1] + CbS[i - W] + CbS[i + W]) / 6;
+                            const mr = (CrS[i] * 2 + CrS[i - 1] + CrS[i + 1] + CrS[i - W] + CrS[i + W]) / 6;
+                            CbF[i] = CbS[i] + (mb - CbS[i]) * extraC;
+                            CrF[i] = CrS[i] + (mr - CrS[i]) * extraC;
+                        }
+                    }
+                    const hash2 = (a, b) => {
+                        let s = ((a * 374761393) ^ (b * 668265263)) >>> 0;
+                        s = ((s ^ (s >>> 13)) * 1274126177) >>> 0;
+                        return (((s ^ (s >>> 16)) >>> 0) / 4294967295) - 0.5;
+                    };
+                    const chromaMix = Math.min(1, jAmt * 1.25), softMix = jAmt * 0.52;
+                    for (let v = 1; v < H - 1; v++) {
+                        const gy = uy + v;
+                        for (let u = 1; u < W - 1; u++) {
+                            const gx = ux + u;
+                            // Chỉ áp dụng trong vùng khung chỉnh sửa (+1.5px mờ dần) để không làm nhòe đường kẻ bảng xung quanh
+                            let m = 0;
+                            for (let k = 0; k < boxes.length; k++) {
+                                const b = boxes[k];
+                                const dx = Math.max(b.x - gx, 0, gx - (b.x + b.w));
+                                const dy = Math.max(b.y - gy, 0, gy - (b.y + b.h));
+                                const dist = Math.hypot(dx, dy);
+                                if (dist <= 1.5) m = Math.max(m, 1 - dist / 1.5);
+                            }
+                            if (m <= 0.01) continue;
+                            const i = v * W + u;
+                            let yv = Y[i];
+                            if (softMix > 0.01) {
+                                const ys = (Y[i] * 4 + Y[i - 1] + Y[i + 1] + Y[i - W] + Y[i + W]) * 0.125;
+                                yv = yv + (ys - yv) * softMix;
+                            }
+                            if (grain > 0.2) {
+                                // Hạt cảm biến 2x2 kết hợp 1x1 phủ đồng nhất lên cả nền lẫn chữ
+                                const n2 = hash2(gx >> 1, gy >> 1), n1 = hash2(gx, gy);
+                                yv += (n2 * 0.72 + n1 * 0.28) * grain * 2.1;
+                            }
+                            const cb = Cb[i] + (CbF[i] - Cb[i]) * chromaMix;
+                            const cr = Cr[i] + (CrF[i] - Cr[i]) * chromaMix;
+                            const nr = Math.max(0, Math.min(255, yv + 1.402 * cr));
+                            const ng = Math.max(0, Math.min(255, yv - 0.344136 * cb - 0.714136 * cr));
+                            const nb = Math.max(0, Math.min(255, yv + 1.772 * cb));
+                            d[i * 4] = d[i * 4] + (nr - d[i * 4]) * m;
+                            d[i * 4 + 1] = d[i * 4 + 1] + (ng - d[i * 4 + 1]) * m;
+                            d[i * 4 + 2] = d[i * 4 + 2] + (nb - d[i * 4 + 2]) * m;
+                        }
+                    }
+                    x.putImageData(img, 0, 0);
+                }
+
                 function drawTextLayer(ctx, te, isSel = false) {
                     if (!te) return;
                     const { x, y, w, h } = te.rect, hm = te.home || te.rect;
-                    if (te.bgMode === 'solid') drawSoftBg(ctx, te, hm);
-                    else if (te.bgMode === 'inpaint' && te.patch) ctx.drawImage(te.patch, hm.x, hm.y, hm.w, hm.h);
-                    if (te.text) {
-                        ctx.save(); ctx.globalAlpha = Math.max(0.05, Math.min(1, te.opacity / 100));
-
-                        ctx.font = `${baseOf(te)} ${te.size}px ${te.font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = te.color;
-                        const chs = Array.from(te.text), sp = +te.spacing || 0, widths = chs.map(ch => ctx.measureText(ch).width);
-                        const total = (sp ? widths.reduce((a, b) => a + b, 0) + sp * (chs.length - 1) : ctx.measureText(te.text).width);
-                        const left = x + te.ink.x * w, asc = ctx.measureText(refOf(te.text)).actualBoundingBoxAscent;
-                        let kx = Math.max(0.4, te.scaleX / 100);
-                        if (te.autoFit && total * kx > x + w - left) kx = Math.max(kx * 0.7, (x + w - left) / total);
-                        ctx.translate(x + w/2, y + h/2); ctx.rotate(te.rot * Math.PI / 180); ctx.translate(-w/2, -h/2);
-                        ctx.translate(te.ink.x * w, te.ink.y * h + asc); ctx.scale(kx, 1);
-                        const inset = ctx.measureText(chs[0]).actualBoundingBoxLeft, glyphs = [];
-                        if (!sp) glyphs.push([te.text, inset]); else { let cx = inset; chs.forEach((ch, i) => { glyphs.push([ch, cx]); cx += widths[i] + sp; }); }
-                        if (te.strokeOn && te.strokeW > 0) { ctx.lineJoin = 'round'; ctx.lineWidth = te.strokeW; ctx.strokeStyle = te.strokeColor; glyphs.forEach(([g, at]) => ctx.strokeText(g, at, 0)); }
-                        paintGlyphs(ctx, te, glyphs, asc);
-                        ctx.restore();
+                    const cw = ctx.canvas.width, ch = ctx.canvas.height;
+                    const pad = Math.ceil(6 + (+te.blur || 0) * 3 + (+te.glow || 0) * 3);
+                    const ux = Math.max(0, Math.floor(Math.min(x, hm.x) - pad));
+                    const uy = Math.max(0, Math.floor(Math.min(y, hm.y) - pad));
+                    const ur = Math.min(cw, Math.ceil(Math.max(x + w, hm.x + hm.w) + pad));
+                    const ub = Math.min(ch, Math.ceil(Math.max(y + h, hm.y + hm.h) + pad));
+                    const uw = ur - ux, uh = ub - uy;
+                    if (uw >= 2 && uh >= 2) {
+                        const pc = mk('canvas'); pc.width = uw; pc.height = uh;
+                        const px = pc.getContext('2d');
+                        // Copy nền ảnh thật xung quanh trước để hòa trộn JPEG 4:2:0 không bị lộ viền ghép
+                        px.drawImage(ctx.canvas, ux, uy, uw, uh, 0, 0, uw, uh);
+                        px.save(); px.translate(-ux, -uy);
+                        if (te.bgMode === 'solid') drawSoftBg(px, { ...te, grain: Math.min(2, (+te.grain || 0) * 0.35) }, hm);
+                        else if (te.bgMode === 'inpaint' && te.patch) px.drawImage(te.patch, hm.x, hm.y, hm.w, hm.h);
+                        if (te.text) {
+                            px.save(); px.globalAlpha = Math.max(0.05, Math.min(1, te.opacity / 100));
+                            px.font = `${baseOf(te)} ${te.size}px ${te.font}`; px.textAlign = 'left'; px.textBaseline = 'alphabetic'; px.fillStyle = te.color;
+                            const chs = Array.from(te.text), sp = +te.spacing || 0, widths = chs.map(ch => px.measureText(ch).width);
+                            const total = (sp ? widths.reduce((a, b) => a + b, 0) + sp * (chs.length - 1) : px.measureText(te.text).width);
+                            const left = x + te.ink.x * w, asc = px.measureText(refOf(te.text)).actualBoundingBoxAscent;
+                            let kx = Math.max(0.4, te.scaleX / 100);
+                            if (te.autoFit && total * kx > x + w - left) kx = Math.max(kx * 0.7, (x + w - left) / total);
+                            px.translate(x + w / 2, y + h / 2); px.rotate(te.rot * Math.PI / 180); px.translate(-w / 2, -h / 2);
+                            px.translate(te.ink.x * w, te.ink.y * h + asc); px.scale(kx, 1);
+                            const inset = px.measureText(chs[0]).actualBoundingBoxLeft, glyphs = [];
+                            if (!sp) glyphs.push([te.text, inset]); else { let cx = inset; chs.forEach((ch, i) => { glyphs.push([ch, cx]); cx += widths[i] + sp; }); }
+                            if (te.strokeOn && te.strokeW > 0) { px.lineJoin = 'round'; px.lineWidth = te.strokeW; px.strokeStyle = te.strokeColor; glyphs.forEach(([g, at]) => px.strokeText(g, at, 0)); }
+                            paintGlyphs(px, { ...te, grain: 0 }, glyphs, asc);
+                            px.restore();
+                        }
+                        px.restore();
+                        applyPhotoRealism(pc, ux, uy, [hm, te.rect], (+te.jpeg || 0) / 100, +te.grain || 0);
+                        ctx.drawImage(pc, ux, uy);
                     }
                     if (isSel) {
                         showWeight(+te.weight || 400);
@@ -1193,6 +1295,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     $('p_et-rot').value=te.rot; $('p_et-rot-v').textContent=`${te.rot}°`;
                     $('p_et-glow').value=te.glow||0; $('p_et-glow-v').textContent=String(te.glow||0);
                     $('p_et-grain').value=te.grain||0; $('p_et-grain-v').textContent=String(te.grain||0);
+                    $('p_et-jpeg').value=te.jpeg??55; $('p_et-jpeg-v').textContent=`${te.jpeg??55}%`;
                 }
                 async function runOcr() {
                     const te = getActiveText(); if (!te) return;
@@ -1941,6 +2044,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 $('p_et-rot').oninput=()=>{const te=getActiveText();if(te){te.rot=+$('p_et-rot').value||0;$('p_et-rot-v').textContent=`${te.rot}°`;markImageDirty(getView());renderCanvas();}};
                 $('p_et-glow').oninput=()=>{const te=getActiveText();if(te){te.glow=+$('p_et-glow').value||0;$('p_et-glow-v').textContent=String(te.glow);markImageDirty(getView());renderCanvas();}};
                 $('p_et-grain').oninput=()=>{const te=getActiveText();if(te){te.grain=+$('p_et-grain').value||0;$('p_et-grain-v').textContent=String(te.grain);markImageDirty(getView());renderCanvas();}};
+                $('p_et-jpeg').oninput=()=>{const te=getActiveText();if(te){te.jpeg=+$('p_et-jpeg').value||0;$('p_et-jpeg-v').textContent=`${te.jpeg}%`;markImageDirty(getView());renderCanvas();}};
                 $('p_et-run-ocr').onclick=runOcr; $('p_et-commit').onclick=doneText; $('p_et-close').onclick=doneText; $('p_et-delete').onclick=delActiveText;
 
                 $('p_input-roi-border').oninput=()=>{state.roiBorderWidth=Math.max(.3,+$('p_input-roi-border').value||.6);$('p_roi-border-val').textContent=`${state.roiBorderWidth.toFixed(1)} px`;renderCanvas();};
