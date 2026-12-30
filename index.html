@@ -100,6 +100,30 @@
         #se-nav-row > .segmented-shell { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; }
         @media (min-width: 1100px) { #se-nav-row { grid-template-columns: 1fr auto 1fr; } #se-nav-row > .segmented-shell { grid-column: 2; grid-row: 1; } #se-actions { grid-column: 3; } }
         @media (max-width: 640px) { .se-tool span { display: none; } #f_studio-toolbar { overflow-x: auto; } }
+        /* Tinh chỉnh tỷ lệ chữ hài hòa & dễ nhìn hơn cho Sửa ảnh hàng loạt */
+        #view-patcher .text-\[9px\] { font-size: 11px !important; line-height: 1.35 !important; }
+        #view-patcher .text-\[10px\] { font-size: 11.5px !important; line-height: 1.35 !important; }
+        #view-patcher .text-\[11px\] { font-size: 12.5px !important; line-height: 1.4 !important; }
+        #view-patcher kbd.text-\[9px\] { font-size: 10px !important; }
+        #view-patcher .p-tool-btn { font-size: 12px !important; padding: 4px 10px !important; line-height: 1.3 !important; }
+        #view-patcher .zoom-btn { font-size: 12px !important; padding: 4px 9px !important; line-height: 1.3 !important; }
+        #view-patcher #p_btn-edit-undo, #view-patcher #p_btn-edit-redo { font-size: 14px !important; padding: 2px 7px !important; }
+        #view-patcher #p_tool-subbar { font-size: 12.5px !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+        #view-patcher #p_canvas-filename { font-size: 13px !important; }
+        #view-patcher #p_canvas-hint-text, #view-patcher #p_cursor-pixel-readout { font-size: 12px !important; }
+        #view-patcher #p_edittext-panel { font-size: 12.5px !important; max-height: 76% !important; }
+        #view-patcher #p_edittext-panel input[type="text"] { font-size: 15px !important; }
+        #view-patcher #p_edittext-panel .grid-cols-3.text-\[10px\] { gap: 8px !important; }
+        #view-patcher #p_image-list-container p { font-size: 12.5px !important; }
+        #view-patcher #p_image-list-container span.text-\[9px\] { font-size: 10.5px !important; padding: 1px 6px !important; }
+        @media (min-width: 1280px) {
+            #p_workspace-container > div > :first-child { width: 306px !important; }
+            #p_workspace-container > div > :last-child { width: 356px !important; }
+        }
+        @media (min-width: 1680px) {
+            #p_workspace-container > div > :first-child { width: 318px !important; }
+            #p_workspace-container > div > :last-child { width: 376px !important; }
+        }
         @media (min-width: 1024px) { .patcher-desktop-fit { height: calc(100vh - var(--nav-height, 56px) - 56px); overflow: hidden; } }
     </style>
 </head>
