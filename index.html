@@ -328,9 +328,12 @@
                         </div>
                     </div>
 
-                    <div id="p_canvas-scroll-area" class="relative flex-1 min-h-0 w-full bg-checkerboard-dark overflow-auto p-2">
+                   <div id="p_canvas-scroll-area" class="relative flex-1 min-h-0 w-full bg-checkerboard-dark overflow-auto p-2">
                         <div id="p_canvas-stage" class="w-full h-full flex items-center justify-center">
-                            <canvas id="p_editor-canvas" class="shadow-[0_24px_60px_rgba(0,0,0,0.9)] rounded-sm cursor-crosshair shrink-0 block"></canvas>
+                            <div id="p_canvas-wrap" class="relative shrink-0 inline-block">
+                                <canvas id="p_editor-canvas" class="shadow-[0_24px_60px_rgba(0,0,0,0.9)] rounded-sm cursor-crosshair shrink-0 block"></canvas>
+                                <svg id="p_overlay-svg" class="absolute inset-0 w-full h-full pointer-events-none overflow-visible" style="z-index:10"></svg>
+                            </div>
                         </div>
                         <div id="p_center-source-drop-hint" class="hidden absolute inset-2 z-20 rounded-2xl border-2 border-dashed border-[#E50914] bg-black/80 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none"><p class="text-sm font-bold text-white">Thả 1 ảnh vào đây để đặt làm Ảnh mẫu, hoặc thả nhiều ảnh để thêm vào danh sách</p></div>
                         <div id="p_before-badge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-[#E50914] text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-2xl border border-white/25 pointer-events-none">ĐANG XEM ẢNH GỐC</div>
@@ -1171,7 +1174,6 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     }
                     if (isSel) {
                         showWeight(+te.weight || 400);
-                        drawPaint3DBox(ctx, te.rect, { ds: state.customZoom || 1, borderPx: 1, showHandles: true, showRotate: true, rot: te.rot || 0 });
                     }
                 }
 
@@ -1432,116 +1434,107 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     ctx.restore();
                 }
 
-                function drawPaint3DBox(ctx, r, opts = {}) {
-                    const ds = Math.max(0.2, opts.ds || state.customZoom || 1);
-                    const lw = Math.max(0.35, (opts.borderPx || 1) / ds);
-                    const dash = [4 / ds, 4 / ds];
-                    const hs = 6 / ds;
+                function svgPaint3DBox(r, sx, sy, opts = {}) {
+                    const x = r.x * sx, y = r.y * sy, w = r.w * sx, h = r.h * sy;
                     const deg = opts.rot || 0;
-                    ctx.save();
-                    let bx = r.x, by = r.y;
-                    if (deg) {
-                        ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
-                        ctx.rotate(deg * Math.PI / 180);
-                        bx = -r.w / 2; by = -r.h / 2;
-                    }
-                    // Viền đứt nét 2 lớp chuẩn Paint 3D (nền tối 1px + nét đứt trắng 1px, không phủ màu đục bên trong)
-                    ctx.lineWidth = lw;
-                    ctx.setLineDash([]);
-                    ctx.strokeStyle = opts.inactive ? 'rgba(0,0,0,0.65)' : 'rgba(20,20,24,0.92)';
-                    ctx.strokeRect(bx, by, r.w, r.h);
+                    const lw = Math.max(0.6, +(opts.borderPx || 1));
+                    const crisp = deg ? '' : ' shape-rendering="crispEdges"';
+                    const bx = deg ? -w / 2 : Math.round(x) + 0.5;
+                    const by = deg ? -h / 2 : Math.round(y) + 0.5;
+                    const bw = deg ? w : Math.max(1, Math.round(x + w) - Math.round(x));
+                    const bh = deg ? h : Math.max(1, Math.round(y + h) - Math.round(y));
+                    const tf = deg ? ` transform="translate(${(x + w / 2).toFixed(2)},${(y + h / 2).toFixed(2)}) rotate(${deg})"` : '';
+                    const darkStroke = opts.inactive ? 'rgba(0,0,0,0.72)' : 'rgba(18,18,22,0.95)';
+                    const lightStroke = opts.inactive ? (opts.accent || '#d4d4d8') : '#ffffff';
 
-                    ctx.setLineDash(dash);
-                    ctx.strokeStyle = opts.inactive ? (opts.accent || '#d4d4d8') : '#ffffff';
-                    ctx.strokeRect(bx, by, r.w, r.h);
-                    ctx.setLineDash([]);
+                    let out = `<g${tf}>`;
+                    // 1. Viền đứt nét 2 lớp vector 1px siêu sắc nét ở mọi mức zoom
+                    out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${darkStroke}" stroke-width="${lw}"${crisp}/>`;
+                    out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${lightStroke}" stroke-width="${lw}" stroke-dasharray="4 4"${crisp}/>`;
 
-                    // Nhãn gọn ngoài góc trên-trái cho Vùng 1/2/3
+                    // 2. Nhãn nhỏ V1 / V2 / V3 ngoài góc trên-trái
                     if (opts.tag) {
-                        const fs = 10 / ds, padX = 5 / ds, dotR = 2.4 / ds, hPill = 15 / ds;
-                        ctx.font = `700 ${fs}px 'JetBrains Mono', monospace`;
-                        const tw = ctx.measureText(opts.tag).width;
-                        const pw = padX * 2 + dotR * 2 + 4 / ds + tw;
-                        const px = bx, py = (r.y > 20 / ds || deg) ? by - hPill - 4 / ds : by + 4 / ds;
-                        ctx.fillStyle = 'rgba(12,13,20,0.88)';
-                        ctx.beginPath();
-                        if (ctx.roundRect) ctx.roundRect(px, py, pw, hPill, 4 / ds);
-                        else ctx.rect(px, py, pw, hPill);
-                        ctx.fill();
-                        ctx.strokeStyle = opts.inactive ? 'rgba(255,255,255,0.22)' : (opts.accent || 'rgba(255,255,255,0.45)');
-                        ctx.lineWidth = Math.max(0.4, 0.9 / ds);
-                        ctx.stroke();
-                        ctx.fillStyle = opts.accent || '#ffffff';
-                        ctx.beginPath();
-                        ctx.arc(px + padX + dotR, py + hPill / 2, dotR, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = '#ffffff';
-                        ctx.textAlign = 'left';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(opts.tag, px + padX + dotR * 2 + 4 / ds, py + hPill / 2 + 0.4 / ds);
+                        const tagW = 28, tagH = 15;
+                        const tx = deg ? bx : Math.round(x), ty = (y > 22 || deg) ? (by - tagH - 4) : (by + 4);
+                        const brd = opts.inactive ? 'rgba(255,255,255,0.25)' : (opts.accent || 'rgba(255,255,255,0.5)');
+                        out += `<rect x="${tx}" y="${ty}" width="${tagW}" height="${tagH}" rx="4" fill="rgba(12,13,20,0.9)" stroke="${brd}" stroke-width="1"/>`;
+                        out += `<circle cx="${tx + 7}" cy="${ty + tagH / 2}" r="2.5" fill="${opts.accent || '#fff'}"/>`;
+                        out += `<text x="${tx + 13}" y="${ty + tagH / 2 + 0.5}" fill="#ffffff" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="700" dominant-baseline="middle">${opts.tag}</text>`;
                     }
 
-                    // Nút xoay tròn chuẩn Paint 3D ở đỉnh trên-giữa
+                    // 3. Nút xoay tròn chuẩn Paint 3D (vector 100% nét)
                     if (opts.showRotate) {
-                        const cx = bx + r.w / 2, cy = by - 22 / ds, rad = 10.5 / ds;
-                        ctx.beginPath();
-                        ctx.moveTo(cx, by - hs / 2);
-                        ctx.lineTo(cx, cy + rad);
-                        ctx.strokeStyle = 'rgba(20,20,24,0.85)';
-                        ctx.lineWidth = 1.4 / ds;
-                        ctx.stroke();
-                        ctx.strokeStyle = '#ffffff';
-                        ctx.lineWidth = 0.7 / ds;
-                        ctx.stroke();
-
-                        ctx.save();
-                        ctx.shadowColor = 'rgba(0,0,0,0.35)';
-                        ctx.shadowBlur = 4 / ds;
-                        ctx.shadowOffsetY = 1 / ds;
-                        ctx.fillStyle = '#ffffff';
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.restore();
-
-                        ctx.strokeStyle = '#27272a';
-                        ctx.lineWidth = 1 / ds;
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-                        ctx.stroke();
-
-                        const ir = 4.6 / ds, endA = Math.PI * 0.72;
-                        ctx.strokeStyle = '#18181b';
-                        ctx.lineWidth = 1.35 / ds;
-                        ctx.lineCap = 'round';
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, ir, -Math.PI * 0.72, endA, false);
-                        ctx.stroke();
-                        const ax = cx + ir * Math.cos(endA), ay = cy + ir * Math.sin(endA);
-                        const tang = endA + Math.PI / 2, as = 2.6 / ds;
-                        ctx.beginPath();
-                        ctx.moveTo(ax + as * Math.cos(tang - 2.4), ay + as * Math.sin(tang - 2.4));
-                        ctx.lineTo(ax, ay);
-                        ctx.lineTo(ax + as * Math.cos(tang + 2.4), ay + as * Math.sin(tang + 2.4));
-                        ctx.stroke();
+                        const cx = bx + bw / 2, cy = by - 22, rad = 10.5;
+                        out += `<line x1="${cx}" y1="${by - 3}" x2="${cx}" y2="${cy + rad}" stroke="rgba(18,18,22,0.85)" stroke-width="1.6"/>`;
+                        out += `<line x1="${cx}" y1="${by - 3}" x2="${cx}" y2="${cy + rad}" stroke="#ffffff" stroke-width="0.8"/>`;
+                        out += `<circle cx="${cx}" cy="${cy + 1}" r="${rad}" fill="rgba(0,0,0,0.28)"/>`;
+                        out += `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="#ffffff" stroke="#27272a" stroke-width="1"/>`;
+                        const ir = 4.5, a1 = -Math.PI * 0.72, a2 = Math.PI * 0.72;
+                        const x1 = cx + ir * Math.cos(a1), y1 = cy + ir * Math.sin(a1);
+                        const x2 = cx + ir * Math.cos(a2), y2 = cy + ir * Math.sin(a2);
+                        const tang = a2 + Math.PI / 2, as = 2.6;
+                        const ax1 = x2 + as * Math.cos(tang - 2.4), ay1 = y2 + as * Math.sin(tang - 2.4);
+                        const ax2 = x2 + as * Math.cos(tang + 2.4), ay2 = y2 + as * Math.sin(tang + 2.4);
+                        out += `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${ir} ${ir} 0 1 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="#18181b" stroke-width="1.4" stroke-linecap="round"/>`;
+                        out += `<path d="M ${ax1.toFixed(2)} ${ay1.toFixed(2)} L ${x2.toFixed(2)} ${y2.toFixed(2)} L ${ax2.toFixed(2)} ${ay2.toFixed(2)}" fill="none" stroke="#18181b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
                     }
 
-                    // 8 nút vuông trắng viền tối 1px chuẩn Paint 3D
+                    // 4. 8 nút vuông trắng viền tối 1px siêu sắc nét
                     if (opts.showHandles) {
-                        const pts = Object.values(getHandles({ x: bx, y: by, w: r.w, h: r.h }));
-                        ctx.fillStyle = '#ffffff';
-                        ctx.strokeStyle = '#18181b';
-                        ctx.lineWidth = Math.max(0.45, 1 / ds);
-                        pts.forEach(pt => {
-                            ctx.fillRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
-                            ctx.strokeRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
+                        const hs = 6, half = hs / 2;
+                        const pts = [
+                            [bx, by], [bx + bw / 2, by], [bx + bw, by],
+                            [bx + bw, by + bh / 2], [bx + bw, by + bh],
+                            [bx + bw / 2, by + bh], [bx, by + bh], [bx, by + bh / 2]
+                        ];
+                        pts.forEach(([px, py]) => {
+                            const hx = deg ? (px - half).toFixed(2) : (Math.round(px - half) + 0.5);
+                            const hy = deg ? (py - half).toFixed(2) : (Math.round(py - half) + 0.5);
+                            out += `<rect x="${hx}" y="${hy}" width="${hs}" height="${hs}" fill="#ffffff" stroke="#18181b" stroke-width="1"${crisp}/>`;
                         });
                     }
-                    ctx.restore();
+                    out += '</g>';
+                    return out;
+                }
+
+                function renderOverlay(v, sx, sy) {
+                    const svg = $('p_overlay-svg');
+                    if (!svg) return;
+                    if (!v || state.isComparingBefore) { svg.innerHTML = ''; return; }
+                    const isSrc = v.id === state.sourceId, src = getSrc();
+                    let html = '';
+                    if (state.toolMode === 'edittext') {
+                        const at = getActiveText();
+                        if (at) html += svgPaint3DBox(at.rect, sx, sy, { borderPx: 1, showHandles: true, showRotate: true, rot: at.rot || 0 });
+                        else if (state.drag.mode === 'draw-et' && state.selection) html += svgPaint3DBox(state.selection, sx, sy, { borderPx: 1, showHandles: false });
+                    }
+                    if (state.floatingPaste) {
+                        html += svgPaint3DBox(state.floatingPaste, sx, sy, { borderPx: 1, showHandles: true, showRotate: true, rot: state.floatingPaste.rot || 0 });
+                    }
+                    if (state.selection && state.toolMode === 'select') {
+                        html += svgPaint3DBox(state.selection, sx, sy, { borderPx: 1, showHandles: true });
+                    }
+                    if (src && state.selectionVisible && state.toolMode === 'roi' && !(v.skipPatch && !isSrc)) {
+                        state.regions.forEach((sr, idx) => {
+                            let rx, ry, rw, rh, en;
+                            if (isSrc) { en = sr.enabled; rx = sr.x; ry = sr.y; rw = sr.w; rh = sr.h; }
+                            else { const d = getEffDest(v, idx, true); en = d.enabled; rx = d.dx; ry = d.dy; rw = d.dw; rh = d.dh; }
+                            if (!en) return;
+                            const st = ROI_STYLES[idx], sel = idx === state.activeRegionIdx;
+                            html += svgPaint3DBox({ x: rx, y: ry, w: rw, h: rh }, sx, sy, {
+                                borderPx: sel ? state.roiBorderWidth : Math.max(0.7, state.roiBorderWidth * 0.85),
+                                accent: st.stroke,
+                                inactive: !sel,
+                                showHandles: sel,
+                                tag: `V${idx + 1}`
+                            });
+                        });
+                    }
+                    svg.innerHTML = html;
                 }
 
                 function renderCanvas(){
-                    const v=getView();if(!v)return;const isSrc=v.id===state.sourceId,src=getSrc(),area=$('p_canvas-scroll-area'),cv=$('p_editor-canvas');
+                    const v=getView();if(!v)return;const isSrc=v.id===state.sourceId,area=$('p_canvas-scroll-area'),cv=$('p_editor-canvas');
                     const comp=isSrc?(()=>{const c=mk('canvas');c.width=v.width;c.height=v.height;c.getContext('2d').drawImage(state.isComparingBefore?v.img:getBaseDw(v),0,0);return c;})():renderPatched(v,state.isComparingBefore,true,false,true);
                     cv.width=comp.width;cv.height=comp.height;const ctx=cv.getContext('2d');ctx.drawImage(comp,0,0);
                     const fit=Math.min(Math.max(80,area.clientWidth-20)/Math.max(1,cv.width),Math.max(80,area.clientHeight-20)/Math.max(1,cv.height)),ds=state.zoom==='fit'?Math.min(fit,1.35):Math.max(.15,Math.min(8,+state.zoom||1));
@@ -1549,31 +1542,8 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     $('p_canvas-stage').className=(state.zoom==='fit'||(dw<=area.clientWidth-16&&dh<=area.clientHeight-16))?'w-full h-full flex items-center justify-center':'w-max min-w-full min-h-full flex items-center justify-center';
                     all('.zoom-btn').forEach(b=>b.className=String(b.dataset.zoom)===String(state.zoom)?'zoom-btn px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#E50914] text-white':'zoom-btn px-2 py-0.5 rounded font-mono text-[11px] bg-white/[0.08] text-zinc-200');
                     if(!state.isComparingBefore&&v.textLayers.length) v.textLayers.forEach(te=>drawTextLayer(ctx,te,state.toolMode==='edittext'&&te.id===state.activeTextId));
-                    if(!state.isComparingBefore&&state.floatingPaste){
-                        const fp=state.floatingPaste;
-                        drawFloatingPaste(ctx, fp);
-                        drawPaint3DBox(ctx, fp, { ds, borderPx: 1, showHandles: true, showRotate: true, rot: fp.rot || 0 });
-                    }
-                    if(!state.isComparingBefore&&state.selection&&state.toolMode==='select'){
-                        drawPaint3DBox(ctx, state.selection, { ds, borderPx: 1, showHandles: true });
-                    }
-                    if(!state.isComparingBefore&&src&&state.selectionVisible&&state.toolMode==='roi'&&!(v.skipPatch&&!isSrc)){
-                        state.regions.forEach((sr,idx)=>{
-                            let rx,ry,rw,rh,en;
-                            if(isSrc){en=sr.enabled;rx=sr.x;ry=sr.y;rw=sr.w;rh=sr.h;}
-                            else{const d=getEffDest(v,idx,true);en=d.enabled;rx=d.dx;ry=d.dy;rw=d.dw;rh=d.dh;}
-                            if(!en)return;
-                            const st=ROI_STYLES[idx],sel=idx===state.activeRegionIdx;
-                            drawPaint3DBox(ctx, { x:rx, y:ry, w:rw, h:rh }, {
-                                ds,
-                                borderPx: sel ? state.roiBorderWidth : Math.max(0.7, state.roiBorderWidth * 0.85),
-                                accent: st.stroke,
-                                inactive: !sel,
-                                showHandles: sel,
-                                tag: `V${idx+1}`
-                            });
-                        });
-                    }
+                    if(!state.isComparingBefore&&state.floatingPaste) drawFloatingPaste(ctx, state.floatingPaste);
+                    renderOverlay(v, dw / Math.max(1, cv.width), dh / Math.max(1, cv.height));
                     const vi=state.images.findIndex(i=>i.id===v.id);$('p_canvas-index-pill').textContent=`${vi+1}/${state.images.length}`;$('p_canvas-filename').textContent=v.name;$('p_canvas-dimensions').textContent=`${v.width}×${v.height} • ${Math.round(ds*100)}%`;$('p_canvas-mode-badge').textContent=isSrc?'ẢNH MẪU':(v.skipPatch?'BỎ QUA VÁ':(v.hasCustomRegions?'ẢNH RIÊNG ★':'ẢNH THƯỜNG'));
                     if(!state.drag.mode) cv.style.cursor={pan:'grab',roi:isSrc?'crosshair':'move',select:'crosshair',eyedropper:'copy',brush:'cell',edittext:'crosshair'}[state.toolMode]||'default';
                 }
@@ -1666,7 +1636,19 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                         ensureSlot(v,state.activeRegionIdx);state.drag={mode:'move-dst',startX:pt.x,startY:pt.y,initialRect:ro};
                     }else startPan(e);
                 });
-                $('p_canvas-scroll-area').addEventListener('mousedown',e=>{if(e.target===$('p_editor-canvas')||(e.button!==0&&e.button!==1)||!getView())return;e.preventDefault();startPan(e);});
+                $('p_canvas-scroll-area').addEventListener('mousedown',e=>{
+                    if(e.target===$('p_editor-canvas')||(e.button!==0&&e.button!==1)||!getView())return;
+                    const v=getView(),pt=getPx(e),ds=Math.max(.25,state.customZoom||1);
+                    if(e.button===0&&state.toolMode==='select'&&state.floatingPaste){
+                        const h=hitPaint3DBox(pt,state.floatingPaste,ds,{showHandles:true,showRotate:true,rot:state.floatingPaste.rot||0});
+                        if(h&&h.type==='rotate'){e.preventDefault();state.drag={mode:'rotate-paste'};return;}
+                    }
+                    if(e.button===0&&state.toolMode==='edittext'&&getActiveText()){
+                        const at=getActiveText(),h=hitPaint3DBox(pt,at.rect,ds,{showHandles:true,showRotate:true,rot:at.rot||0});
+                        if(h&&h.type==='rotate'){e.preventDefault();pushUndo(v);state.drag={mode:'rotate-et'};return;}
+                    }
+                    e.preventDefault();startPan(e);
+                });
                 window.addEventListener('mousemove',e=>{
                     if(SuiteCoordinator.activeTool!=='patcher')return;const v=getView();if(!v)return;const r=$('p_editor-canvas').getBoundingClientRect();
                     if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
@@ -1677,7 +1659,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     const pt=getPx(e),init=state.drag.initialRect;
                     if(m==='eyedropper'){sampleColor(v,pt.x,pt.y);return;}
                     if(m==='brush'){paintBrush(v,state.drag.lastX,state.drag.lastY,pt.x,pt.y);state.drag.lastX=pt.x;state.drag.lastY=pt.y;renderCanvas();return;}
-                    if(m==='draw-sel'||m==='draw-et'){const x1=Math.max(0,Math.min(v.width,state.drag.startX)),y1=Math.max(0,Math.min(v.height,state.drag.startY)),x2=Math.max(0,Math.min(v.width,pt.x)),y2=Math.max(0,Math.min(v.height,pt.y));state.selection={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.max(4,Math.abs(x2-x1)),h:Math.max(4,Math.abs(y2-y1))};renderCanvas();if(m==='draw-et'){drawPaint3DBox($('p_editor-canvas').getContext('2d'),state.selection,{ds:state.customZoom,borderPx:1,showHandles:false});}return;}
+                    if(m==='draw-sel'||m==='draw-et'){const x1=Math.max(0,Math.min(v.width,state.drag.startX)),y1=Math.max(0,Math.min(v.height,state.drag.startY)),x2=Math.max(0,Math.min(v.width,pt.x)),y2=Math.max(0,Math.min(v.height,pt.y));state.selection={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.max(4,Math.abs(x2-x1)),h:Math.max(4,Math.abs(y2-y1))};renderCanvas();return;}
                     if(m==='move-sel'&&init){state.selection.x=Math.max(0,Math.min(v.width-init.w,init.x+(pt.x-state.drag.startX)));state.selection.y=Math.max(0,Math.min(v.height-init.h,init.y+(pt.y-state.drag.startY)));renderCanvas();return;}
                     if(m==='resize-sel'&&init){let l=init.x,t=init.y,ri=init.x+init.w,b=init.y+init.h,h=state.drag.handle;if(h.includes('w'))l=Math.max(0,Math.min(ri-4,pt.x));if(h.includes('e'))ri=Math.min(v.width,Math.max(l+4,pt.x));if(h.includes('n'))t=Math.max(0,Math.min(b-4,pt.y));if(h.includes('s'))b=Math.min(v.height,Math.max(t+4,pt.y));state.selection={x:l,y:t,w:Math.max(4,ri-l),h:Math.max(4,b-t)};renderCanvas();return;}
                     if(m==='move-paste'&&init&&state.floatingPaste){state.floatingPaste.x=init.x+(pt.x-state.drag.startX);state.floatingPaste.y=init.y+(pt.y-state.drag.startY);renderCanvas();return;}
