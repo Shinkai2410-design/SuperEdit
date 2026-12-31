@@ -735,7 +735,7 @@
         $('p_erase-run').onclick = executeErase;
 
         window.addEventListener('keydown', e => {
-            if (window.SuiteCoordinator?.activeTool !== 'patcher' || state.toolMode !== 'erase') return;
+            if ((typeof SuiteCoordinator !== 'undefined' && SuiteCoordinator.activeTool !== 'patcher') || state.toolMode !== 'erase') return;
             const tag = document.activeElement?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
             if (e.key === 'Enter' && es.hasMask && !es.busy) { e.preventDefault(); executeErase(); }
@@ -764,4 +764,5 @@
     }
 
     window.__SE_LAMA_ERASE__ = { attach, onToolChange: null };
+    if (window.__SE_PATCHER_HOST__) attach(window.__SE_PATCHER_HOST__);
 })();
