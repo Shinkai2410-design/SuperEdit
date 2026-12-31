@@ -1266,7 +1266,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
 
                 function drawTextLayer(ctx, te, isSel = false) {
                     if (!te) return;
-                    const { x, y, w, h } = te.rect, hm = te.home || te.rect;
+                    const { x, y, w, h } = te.rect, hm = te.followHome ? te.rect : (te.home || te.rect);
                     const cw = ctx.canvas.width, ch = ctx.canvas.height;
                     const pad = Math.ceil(6 + (+te.blur || 0) * 3 + (+te.glow || 0) * 3);
                     const ux = Math.max(0, Math.floor(Math.min(x, hm.x) - pad));
@@ -1943,12 +1943,12 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if(!state.drag.mode)return;const p=state.drag.mode;state.drag.mode=state.drag.handle=null;state.guides=[];const v=getView();
                     if(p==='brush'&&v){markImageDirty(v);refreshEdit(v);}
                     else if(p==='draw-et'&&v&&state.selection&&state.selection.w>=8&&state.selection.h>=8){pushUndo(v);const ly=analyzeText(v,state.selection);v.textLayers.push(ly);state.activeTextId=ly.id;state.selection=null;markImageDirty(v);syncEtUI();refreshEdit(v);$('p_et-text').focus();}
-                    else if((p==='move-et'||p==='resize-et'||p==='rotate-et')&&v){const te=getActiveText();if(te&&te.bgMode==='inpaint')te.inpaintCanvas=buildBgPatch(getBaseDw(v),te.rect,'inpaint',te.bgColor,te.noiseStd);markImageDirty(v);syncEtUI();refreshEdit(v);}
+                    else if((p==='move-et'||p==='resize-et'||p==='rotate-et')&&v){const te=getActiveText();if(te&&te.followHome){te.home={...te.rect};const loc=sampleLocalBg(v,te.rect);if(te.bgColor===te.bgOrig)te.bgColor=loc.bg;te.bgOrig=loc.bg;te.bgEdges=loc.bgEdges;te.cropUrl=loc.cropUrl;if(te.bgMode==='inpaint')te.patch=buildBgPatch(getBaseDw(v),te.rect,'inpaint','',0,true);}else if(te&&te.bgMode==='inpaint')te.inpaintCanvas=buildBgPatch(getBaseDw(v),te.rect,'inpaint',te.bgColor,te.noiseStd);markImageDirty(v);syncEtUI();refreshEdit(v);}
                     else if(p==='move-dst'||p==='resize-dst'){renderImageList();renderCanvas();}
                     else renderCanvas();
                 });
 
-                function setToolMode(m){state.toolMode=m;all('.p-tool-btn').forEach(b=>b.className=b.dataset.tmode===m?'p-tool-btn px-2 py-0.5 rounded font-bold bg-[#E50914] text-white':`p-tool-btn px-2 py-0.5 rounded ${b.dataset.tmode==='edittext'?'text-amber-200 font-semibold':'text-zinc-200'} hover:text-white`);$('p_tool-subbar').classList.toggle('hidden',!['select','eyedropper','brush','edittext'].includes(m));$('p_sub-select').classList.toggle('hidden',m!=='select');$('p_sub-select').classList.toggle('flex',m==='select');$('p_sub-brush').classList.toggle('hidden',m!=='brush'&&m!=='eyedropper');$('p_sub-brush').classList.toggle('flex',m==='brush'||m==='eyedropper');$('p_eyedropper-tip').classList.toggle('hidden',m!=='eyedropper');$('p_sub-edittext').classList.toggle('hidden',m!=='edittext');$('p_sub-edittext').classList.toggle('flex',m==='edittext');syncEtUI();renderCanvas();}
+                function setToolMode(m){state.toolMode=m;all('.p-tool-btn').forEach(b=>b.className=b.dataset.tmode===m?'p-tool-btn px-2 py-0.5 rounded font-bold bg-[#E50914] text-white':`p-tool-btn px-2 py-0.5 rounded ${b.dataset.tmode==='edittext'?'text-amber-200 font-semibold':'text-zinc-200'} hover:text-white`);$('p_tool-subbar').classList.toggle('hidden',!['select','eyedropper','brush'].includes(m));$('p_sub-select').classList.toggle('hidden',m!=='select');$('p_sub-select').classList.toggle('flex',m==='select');$('p_sub-brush').classList.toggle('hidden',m!=='brush'&&m!=='eyedropper');$('p_sub-brush').classList.toggle('flex',m==='brush'||m==='eyedropper');$('p_eyedropper-tip').classList.toggle('hidden',m!=='eyedropper');$('p_sub-edittext').classList.add('hidden');$('p_sub-edittext').classList.remove('flex');syncEtUI();renderCanvas();}
                 const copySel=()=>{const v=getView(),s=state.selection;if(!v||!s||s.w<2||s.h<2)return toast('Kéo chọn vùng trên ảnh trước.');const srcDw=v.id===state.sourceId?getCompositeDrawable(v):renderPatched(v,false,true),c=mk('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(srcDw,Math.round(s.x),Math.round(s.y),c.width,c.height,0,0,c.width,c.height);state.pixelClipboard=c;state.clipboardOrigin={x:Math.round(s.x),y:Math.round(s.y),w:c.width,h:c.height};state.lastCopyType='pixel';toast(`Đã Copy ${c.width}×${c.height}px!`,'success');};
                 const pasteSel=()=>{const v=getView();if(!v||!state.pixelClipboard)return toast('Chưa có vùng Copy.');if(state.floatingPaste)commitPasteSilent(v);const orig=state.clipboardOrigin||(state.selection?{x:Math.round(state.selection.x),y:Math.round(state.selection.y),w:state.pixelClipboard.width,h:state.pixelClipboard.height}:null);state.floatingPaste={canvas:state.pixelClipboard,x:Math.max(0,orig?Math.min(v.width-state.pixelClipboard.width,orig.x+14):Math.round((v.width-state.pixelClipboard.width)/2)),y:Math.max(0,orig?orig.y:Math.round((v.height-state.pixelClipboard.height)/2)),w:state.pixelClipboard.width,h:state.pixelClipboard.height,rot:0,originRect:orig?{...orig}:null};$('p_paste-actions').classList.remove('hidden');$('p_paste-actions').classList.add('flex');renderCanvas();};
                 const commitPaste=()=>{const v=getView(),fp=state.floatingPaste;if(!v||!fp)return;pushUndo(v);drawFloatingPaste(ensureWC(v).getContext('2d'),fp);state.floatingPaste=null;$('p_paste-actions').classList.add('hidden');$('p_paste-actions').classList.remove('flex');markImageDirty(v);refreshEdit(v);toast('Đã chốt dán! Nhấn Ctrl+S để lưu ảnh.','success');};
@@ -2017,6 +2017,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                         id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                         rect: nr,
                         home: nh,
+                        followHome: true,
                         ink: { ...L.ink },
                         size: sameDim ? L.size : Math.max(6, Math.min(260, Math.round(L.size * sy * 2) / 2)),
                         bgColor: usedAutoBg ? loc.bg : L.bgColor,
