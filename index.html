@@ -348,8 +348,12 @@
                             <span id="p_eyedropper-tip" class="hidden text-amber-200 ml-auto">Chấm vào điểm bất kỳ trên ảnh để lấy màu</span>
                         </div>
                         <div id="p_sub-edittext" class="hidden flex-wrap items-center justify-between gap-2 w-full">
-                            <span class="text-amber-200"><strong>Edit chữ JP/Số:</strong> Kéo khoanh để sửa mới, hoặc click vào chữ đã sửa để di chuyển / phóng to thu nhỏ. Nhấn <strong>Ctrl+S</strong> để lưu ảnh.</span>
-                            <button type="button" id="p_et-reopen-btn" class="hidden px-2 py-0.5 rounded bg-white/15 text-white font-semibold">Mở bảng sửa chữ</button>
+                            <span class="text-amber-200"><strong>Edit chữ JP/Số:</strong> Khoanh mới hoặc click chữ đã sửa để chọn • <strong>Ctrl+C / Ctrl+V</strong> chép sang ảnh khác đúng vị trí.</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="p_et-copy-btn" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold">Copy chữ (Ctrl+C)</button>
+                                <button type="button" id="p_et-paste-btn" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/35 font-semibold">Dán chữ (Ctrl+V)</button>
+                                <button type="button" id="p_et-reopen-btn" class="hidden px-2 py-0.5 rounded bg-white/15 text-white font-semibold">Mở bảng sửa chữ</button>
+                            </div>
                         </div>
                     </div>
 
@@ -726,7 +730,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     appliedRegions:[{enabled:false,x:80,y:80,w:180,h:100},{enabled:false,x:280,y:180,w:160,h:90},{enabled:false,x:140,y:260,w:160,h:90}],
                     activeRegionIdx:0, selectionVisible:true, roiBorderWidth:1, toolMode:'roi', nudgeStep:1, feather:0, appliedFeather:0, hasUnappliedChanges:false,
                     zoom:'fit', customZoom:1, isComparingBefore:false, brushColor:'#ffffff', brushSize:14, brushOpacity:1, brushSoftness:0.25,
-                    selection:null, pixelClipboard:null, clipboardOrigin:null, floatingPaste:null, guides:[], activeTextId:null,
+                    selection:null, pixelClipboard:null, clipboardOrigin:null, textClipboard:null, lastCopyType:null, floatingPaste:null, guides:[], activeTextId:null,
                     drag:{mode:null,handle:null,startX:0,startY:0,lastX:0,lastY:0,clientX:0,clientY:0,scrollLeft:0,scrollTop:0,initialRect:null}
                 };
                 const toast = (m, t='info') => {
@@ -1945,12 +1949,91 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 });
 
                 function setToolMode(m){state.toolMode=m;all('.p-tool-btn').forEach(b=>b.className=b.dataset.tmode===m?'p-tool-btn px-2 py-0.5 rounded font-bold bg-[#E50914] text-white':`p-tool-btn px-2 py-0.5 rounded ${b.dataset.tmode==='edittext'?'text-amber-200 font-semibold':'text-zinc-200'} hover:text-white`);$('p_tool-subbar').classList.toggle('hidden',!['select','eyedropper','brush','edittext'].includes(m));$('p_sub-select').classList.toggle('hidden',m!=='select');$('p_sub-select').classList.toggle('flex',m==='select');$('p_sub-brush').classList.toggle('hidden',m!=='brush'&&m!=='eyedropper');$('p_sub-brush').classList.toggle('flex',m==='brush'||m==='eyedropper');$('p_eyedropper-tip').classList.toggle('hidden',m!=='eyedropper');$('p_sub-edittext').classList.toggle('hidden',m!=='edittext');$('p_sub-edittext').classList.toggle('flex',m==='edittext');syncEtUI();renderCanvas();}
-                const copySel=()=>{const v=getView(),s=state.selection;if(!v||!s||s.w<2||s.h<2)return toast('Kéo chọn vùng trên ảnh trước.');const srcDw=v.id===state.sourceId?getCompositeDrawable(v):renderPatched(v,false,true),c=mk('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(srcDw,Math.round(s.x),Math.round(s.y),c.width,c.height,0,0,c.width,c.height);state.pixelClipboard=c;state.clipboardOrigin={x:Math.round(s.x),y:Math.round(s.y),w:c.width,h:c.height};toast(`Đã Copy ${c.width}×${c.height}px!`,'success');};
+                const copySel=()=>{const v=getView(),s=state.selection;if(!v||!s||s.w<2||s.h<2)return toast('Kéo chọn vùng trên ảnh trước.');const srcDw=v.id===state.sourceId?getCompositeDrawable(v):renderPatched(v,false,true),c=mk('canvas');c.width=Math.round(s.w);c.height=Math.round(s.h);c.getContext('2d').drawImage(srcDw,Math.round(s.x),Math.round(s.y),c.width,c.height,0,0,c.width,c.height);state.pixelClipboard=c;state.clipboardOrigin={x:Math.round(s.x),y:Math.round(s.y),w:c.width,h:c.height};state.lastCopyType='pixel';toast(`Đã Copy ${c.width}×${c.height}px!`,'success');};
                 const pasteSel=()=>{const v=getView();if(!v||!state.pixelClipboard)return toast('Chưa có vùng Copy.');if(state.floatingPaste)commitPasteSilent(v);const orig=state.clipboardOrigin||(state.selection?{x:Math.round(state.selection.x),y:Math.round(state.selection.y),w:state.pixelClipboard.width,h:state.pixelClipboard.height}:null);state.floatingPaste={canvas:state.pixelClipboard,x:Math.max(0,orig?Math.min(v.width-state.pixelClipboard.width,orig.x+14):Math.round((v.width-state.pixelClipboard.width)/2)),y:Math.max(0,orig?orig.y:Math.round((v.height-state.pixelClipboard.height)/2)),w:state.pixelClipboard.width,h:state.pixelClipboard.height,rot:0,originRect:orig?{...orig}:null};$('p_paste-actions').classList.remove('hidden');$('p_paste-actions').classList.add('flex');renderCanvas();};
                 const commitPaste=()=>{const v=getView(),fp=state.floatingPaste;if(!v||!fp)return;pushUndo(v);drawFloatingPaste(ensureWC(v).getContext('2d'),fp);state.floatingPaste=null;$('p_paste-actions').classList.add('hidden');$('p_paste-actions').classList.remove('flex');markImageDirty(v);refreshEdit(v);toast('Đã chốt dán! Nhấn Ctrl+S để lưu ảnh.','success');};
                 const fillSel=()=>{const v=getView(),s=state.selection;if(!v||!s||s.w<2||s.h<2)return toast('Kéo chọn vùng trước.');pushUndo(v);const x=ensureWC(v).getContext('2d');x.save();x.globalAlpha=state.brushOpacity;x.fillStyle=state.brushColor;x.fillRect(Math.round(s.x),Math.round(s.y),Math.round(s.w),Math.round(s.h));x.restore();markImageDirty(v);refreshEdit(v);toast(`Đã tô màu ${state.brushColor.toUpperCase()}!`,'success');};
                 const delActiveText=()=>{const v=getView();if(!v||!state.activeTextId)return;pushUndo(v);v.textLayers=v.textLayers.filter(l=>l.id!==state.activeTextId);state.activeTextId=null;markImageDirty(v);syncEtUI();refreshEdit(v);toast('Đã xóa lớp chữ!');};
                 const doneText=()=>{const v=getView();state.activeTextId=null;syncEtUI();if(v){markImageDirty(v);refreshEdit(v);}toast('Đã hoàn tất chữ! Nhấn Ctrl+S để lưu ảnh.','success');};
+                function sampleLocalBg(it, rect) {
+                    const dw = getBaseDw(it);
+                    const rx = Math.max(0, Math.round(rect.x)), ry = Math.max(0, Math.round(rect.y));
+                    const rw = Math.max(8, Math.min(it.width - rx, Math.round(rect.w)));
+                    const rh = Math.max(8, Math.min(it.height - ry, Math.round(rect.h)));
+                    const c = mk('canvas'); c.width = rw; c.height = rh;
+                    const x = c.getContext('2d', { willReadFrequently: true });
+                    x.drawImage(dw, rx, ry, rw, rh, 0, 0, rw, rh);
+                    const p = x.getImageData(0, 0, rw, rh).data;
+                    const med = a => a.length ? a.slice().sort((m, n) => m - n)[a.length >> 1] : 0;
+                    const edge = [[], [], []], topE = [[], [], []], botE = [[], [], []];
+                    for (let v = 0; v < rh; v++) for (let u = 0; u < rw; u++) {
+                        const i = (v * rw + u) * 4;
+                        if (u < 2 || v < 2 || u >= rw - 2 || v >= rh - 2) for (let k = 0; k < 3; k++) edge[k].push(p[i + k]);
+                        if (v < 2) for (let k = 0; k < 3; k++) topE[k].push(p[i + k]);
+                        if (v >= rh - 2) for (let k = 0; k < 3; k++) botE[k].push(p[i + k]);
+                    }
+                    return { bg: rgbHex(...edge.map(med)), bgEdges: { top: rgbHex(...topE.map(med)), bot: rgbHex(...botE.map(med)) }, cropUrl: c.toDataURL('image/png') };
+                }
+
+                function copyTextLayer() {
+                    const v = getView(), te = getActiveText();
+                    if (!v || !te) return toast('Hãy bấm chọn một vùng chữ đã edit trước khi Copy.');
+                    state.textClipboard = {
+                        srcId: v.id, srcW: v.width, srcH: v.height,
+                        layer: {
+                            ...te,
+                            rect: { ...te.rect },
+                            home: { ...(te.home || te.rect) },
+                            ink: { ...(te.ink || { x: 0.02, y: 0.12, h: 0.76 }) },
+                            bgEdges: te.bgEdges ? { ...te.bgEdges } : null,
+                            patch: null, inpaintCanvas: null
+                        }
+                    };
+                    state.lastCopyType = 'text';
+                    toast(`Đã Copy chữ "${te.text || 'Trống'}"! Sang ảnh khác nhấn Ctrl+V để dán đúng vị trí.`, 'success');
+                }
+
+                function pasteTextLayer() {
+                    const v = getView(), clip = state.textClipboard;
+                    if (!v || !clip || !clip.layer) return toast('Chưa có lớp chữ nào được Copy.');
+                    const L = clip.layer;
+                    const sx = v.width / Math.max(1, clip.srcW), sy = v.height / Math.max(1, clip.srcH);
+                    const sameDim = (v.width === clip.srcW && v.height === clip.srcH);
+                    let nr = sameDim ? { ...L.rect } : { x: Math.round(L.rect.x * sx), y: Math.round(L.rect.y * sy), w: Math.max(10, Math.round(L.rect.w * sx)), h: Math.max(10, Math.round(L.rect.h * sy)) };
+                    let nh = sameDim ? { ...L.home } : { x: Math.round(L.home.x * sx), y: Math.round(L.home.y * sy), w: Math.max(10, Math.round(L.home.w * sx)), h: Math.max(10, Math.round(L.home.h * sy)) };
+                    // Nếu dán trên chính ảnh cũ (hoặc trùng khít vị trí lớp đã có) thì dịch nhẹ 14px để không đè khuất; sang ảnh mới thì dán ĐÚNG tọa độ gốc!
+                    const overlapSame = (v.id === clip.srcId) || v.textLayers.some(ex => Math.abs(ex.rect.x - nr.x) < 2 && Math.abs(ex.rect.y - nr.y) < 2);
+                    if (overlapSame) {
+                        const dx = Math.min(14, Math.max(0, v.width - (nr.x + nr.w)));
+                        const dy = Math.min(14, Math.max(0, v.height - (nr.y + nr.h)));
+                        nr.x += dx; nr.y += dy; nh.x += dx; nh.y += dy;
+                    }
+                    nr.x = Math.max(0, Math.min(v.width - 8, nr.x)); nr.y = Math.max(0, Math.min(v.height - 8, nr.y));
+                    nh.x = Math.max(0, Math.min(v.width - 8, nh.x)); nh.y = Math.max(0, Math.min(v.height - 8, nh.y));
+                    const loc = sampleLocalBg(v, nh);
+                    const usedAutoBg = (L.bgColor === L.bgOrig);
+                    const pasted = {
+                        ...L,
+                        id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        rect: nr,
+                        home: nh,
+                        ink: { ...L.ink },
+                        size: sameDim ? L.size : Math.max(6, Math.min(260, Math.round(L.size * sy * 2) / 2)),
+                        bgColor: usedAutoBg ? loc.bg : L.bgColor,
+                        bgOrig: loc.bg,
+                        bgEdges: loc.bgEdges,
+                        cropUrl: loc.cropUrl,
+                        inpaintCanvas: null,
+                        patch: buildBgPatch(getBaseDw(v), nh, 'inpaint', '', 0, true)
+                    };
+                    pushUndo(v);
+                    v.textLayers.push(pasted);
+                    state.activeTextId = pasted.id;
+                    markImageDirty(v);
+                    setToolMode('edittext');
+                    refreshEdit(v);
+                    toast(`Đã dán chữ "${pasted.text || '...'}" đúng vị trí! Bạn có thể sửa trực tiếp.`, 'success');
+                }
 
                 const updateVis=()=>{const h=state.images.length>0;$('p_empty-state').classList.toggle('hidden',h);$('p_workspace-container').classList.toggle('hidden',!h);updateExportUI();};
                 const syncSourceCard=()=>{
@@ -2069,6 +2152,7 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                 $('p_et-grain').oninput=()=>{const te=getActiveText();if(te){te.grain=+$('p_et-grain').value||0;$('p_et-grain-v').textContent=String(te.grain);markImageDirty(getView());renderCanvas();}};
                 $('p_et-jpeg').oninput=()=>{const te=getActiveText();if(te){te.jpeg=+$('p_et-jpeg').value||0;$('p_et-jpeg-v').textContent=`${te.jpeg}%`;markImageDirty(getView());renderCanvas();}};
                 $('p_et-run-ocr').onclick=runOcr; $('p_et-commit').onclick=doneText; $('p_et-close').onclick=doneText; $('p_et-delete').onclick=delActiveText;
+                $('p_et-copy-btn').onclick=copyTextLayer; $('p_et-paste-btn').onclick=pasteTextLayer;
 
                 $('p_input-roi-border').oninput=()=>{state.roiBorderWidth=Math.max(.3,+$('p_input-roi-border').value||.6);$('p_roi-border-val').textContent=`${state.roiBorderWidth.toFixed(1)} px`;renderCanvas();};
                 const setCD=on=>{$('p_center-viewport-panel').classList.toggle('ring-2',on);$('p_center-viewport-panel').classList.toggle('ring-[#E50914]',on);$('p_center-source-drop-hint').classList.toggle('hidden',!on);};
@@ -2106,11 +2190,26 @@ try { const v = localStorage.getItem('se_lite'); lite = v === '1'; } catch (_) {
                     if(SuiteCoordinator.activeTool!=='patcher')return;
                     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){if(getView()){e.preventDefault();saveCurrentImage(true);}return;}
                     const tag=window.document.activeElement&&window.document.activeElement.tagName;
-                    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){if(e.key==='Enter'&&window.document.activeElement===$('p_et-text')&&getActiveText()){e.preventDefault();doneText();}return;}
+                    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){
+                        if(e.key==='Enter'&&window.document.activeElement===$('p_et-text')&&getActiveText()){e.preventDefault();doneText();return;}
+                        if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&state.toolMode==='edittext'&&getActiveText()){
+                            const el=window.document.activeElement, hasSelText=el&&typeof el.selectionStart==='number'&&el.selectionStart!==el.selectionEnd;
+                            if(!hasSelText){e.preventDefault();copyTextLayer();return;}
+                        }
+                        return;
+                    }
                     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();doUndo();return;}
                     if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();doRedo();return;}
-                    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&state.toolMode==='select'&&state.selection){e.preventDefault();copySel();return;}
-                    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'&&state.toolMode==='select'&&state.pixelClipboard){e.preventDefault();pasteSel();return;}
+                    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){
+                        if(state.toolMode==='edittext'&&getActiveText()){e.preventDefault();copyTextLayer();return;}
+                        if(state.toolMode==='select'&&state.selection){e.preventDefault();copySel();return;}
+                    }
+                    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){
+                        if(state.toolMode==='select'&&state.pixelClipboard){e.preventDefault();pasteSel();return;}
+                        if(state.toolMode==='edittext'&&state.textClipboard){e.preventDefault();pasteTextLayer();return;}
+                        if(state.lastCopyType==='text'&&state.textClipboard){e.preventDefault();pasteTextLayer();return;}
+                        if(state.pixelClipboard){e.preventDefault();pasteSel();return;}
+                    }
                     if(e.key==='Enter'&&state.floatingPaste){e.preventDefault();commitPaste();return;}
                     if(state.floatingPaste&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const st=e.shiftKey?5:1;if(e.key==='ArrowLeft')state.floatingPaste.x-=st;else if(e.key==='ArrowRight')state.floatingPaste.x+=st;else if(e.key==='ArrowUp')state.floatingPaste.y-=st;else state.floatingPaste.y+=st;renderCanvas();return;}
                     const te=state.toolMode==='edittext'?getActiveText():null;
