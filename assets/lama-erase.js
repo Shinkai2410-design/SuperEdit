@@ -1,7 +1,6 @@
-// SuperEdit — Công cụ Xóa Vật Thể 100% Offline (Criminisi Structure-Priority Exemplar Inpainting)
-// Sắc nét 1:1, tự xóa khi thả chuột, hỗ trợ Ctrl+Z hoàn tác, không gọi mạng (an toàn máy công ty).
+// SuperEdit — Công cụ Xóa Vật Thể 100% Offline (Criminisi Bo Tròn + Ưu Tiên Dải Ngang + Hòa Mép Liền Sáng)
+// Không tải model ngoài, không gọi mạng — an toàn tuyệt đối trên máy công ty bảo mật cao.
 (() => {
-    // Khuếch tán nền mượt + rải hạt camera 2x2 (cho chế độ "Mịn nhanh - Nền phẳng")
     function diffuseFill(data, mask, W, H, iters) {
         const N = W * H;
         let sr = 0, sg = 0, sb = 0, sc = 0;
@@ -112,9 +111,57 @@
         return out;
     }
 
-    // Criminisi Structure-Priority Exemplar Inpainting:
-    // Sao chép trực tiếp mảng pixel gốc sắc nét nhất (KHÔNG cộng trung bình gây mờ xám!)
-    // + ưu tiên nối liền đường sóng/viền/kết cấu trước + cân ánh sáng mượt theo gradient xung quanh.
+    // Lượt cân sáng liền biên (Poisson Residual Harmonization): xóa vệt sáng/tối ở ranh giới mà giữ 100% vân sắc nét
+    function harmonizeBorderSeams(data, origHole, W, H) {
+        const N = W * H;
+        const eR = new Float32Array(N), eG = new Float32Array(N), eB = new Float32Array(N);
+        const fixed = new Uint8Array(N);
+        const inner = [];
+        for (let y = 1; y < H - 1; y++) {
+            const row = y * W;
+            for (let x = 1; x < W - 1; x++) {
+                const i = row + x;
+                if (!origHole[i]) continue;
+                let dr = 0, dg = 0, db = 0, cnt = 0;
+                const nbs = [i - 1, i + 1, i - W, i + W];
+                for (let k = 0; k < 4; k++) {
+                    const nb = nbs[k];
+                    if (!origHole[nb]) {
+                        dr += data[nb * 4] - data[i * 4];
+                        dg += data[nb * 4 + 1] - data[i * 4 + 1];
+                        db += data[nb * 4 + 2] - data[i * 4 + 2];
+                        cnt++;
+                    }
+                }
+                if (cnt > 0) {
+                    // Kẹp biên độ lệch ±22 để không làm lem khi đường chân trời/sóng cắt qua mép
+                    eR[i] = Math.max(-22, Math.min(22, (dr / cnt) * 0.72));
+                    eG[i] = Math.max(-22, Math.min(22, (dg / cnt) * 0.72));
+                    eB[i] = Math.max(-22, Math.min(22, (db / cnt) * 0.72));
+                    fixed[i] = 1;
+                } else {
+                    inner.push(i);
+                }
+            }
+        }
+        const om = 1.55;
+        for (let it = 0; it < 28; it++) {
+            for (let k = 0; k < inner.length; k++) {
+                const i = inner[k];
+                eR[i] += (0.25 * (eR[i - 1] + eR[i + 1] + eR[i - W] + eR[i + W]) - eR[i]) * om;
+                eG[i] += (0.25 * (eG[i - 1] + eG[i + 1] + eG[i - W] + eG[i + W]) - eG[i]) * om;
+                eB[i] += (0.25 * (eB[i - 1] + eB[i + 1] + eB[i - W] + eB[i + W]) - eB[i]) * om;
+            }
+        }
+        for (let i = 0; i < N; i++) {
+            if (!origHole[i]) continue;
+            data[i * 4] = Math.max(0, Math.min(255, Math.round(data[i * 4] + eR[i])));
+            data[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(data[i * 4 + 1] + eG[i])));
+            data[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(data[i * 4 + 2] + eB[i])));
+        }
+    }
+
+    // Criminisi Cải Tiến: ưu tiên dải ngang (giữ thẳng đường chân trời/sóng/bảng) + bo tròn chống ô vuông mosaic + hòa mép
     function runCriminisiExemplar(srcCanvas, maskCanvas) {
         const origW = srcCanvas.width, origH = srcCanvas.height;
         const m0 = maskCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, origW, origH).data;
@@ -126,12 +173,12 @@
             }
         }
         if (hMaxX < hMinX) return srcCanvas;
-        const span = Math.max(hMaxX - hMinX + 1, hMaxY - hMinY + 1);
-        const P = span <= 26 ? 4 : (span <= 74 ? 5 : 6); // 9x9, 11x11 hoặc 13x13
+        const holeW = hMaxX - hMinX + 1, holeH = hMaxY - hMinY + 1;
+        const minSpan = Math.min(holeW, holeH);
+        const P = minSpan <= 24 ? 4 : (minSpan <= 64 ? 5 : 6); // 9x9, 11x11 hoặc 13x13
         const PAD = P + 2;
         const W = origW + PAD * 2, H = origH + PAD * 2, N = W * H;
 
-        // Đệm mép bằng cách lặp biên ảnh để không lỗi khi xóa sát cạnh
         const padImgC = document.createElement('canvas'); padImgC.width = W; padImgC.height = H;
         const pix = padImgC.getContext('2d', { willReadFrequently: true });
         pix.drawImage(srcCanvas, PAD, PAD);
@@ -166,7 +213,7 @@
         }
         if (!remaining) return srcCanvas;
 
-        // Bảng tổng cộng dồn 2D (Integral Image) để tìm mọi tâm mảng nguồn sạch trong O(1)
+        // Integral Image kiểm tra mảng nguồn sạch trong O(1)
         const sat = new Int32Array((W + 1) * (H + 1));
         const W1 = W + 1;
         for (let y = 0; y < H; y++) {
@@ -194,36 +241,34 @@
         }
         if (!allCandX.length) return runSmoothOffline(srcCanvas, maskCanvas);
 
-        // Giới hạn tối đa ~3200 mẫu thô trải đều để giữ tốc độ mượt < 0.4 giây
         let candX = allCandX, candY = allCandY;
-        if (allCandX.length > 3200) {
+        if (allCandX.length > 3600) {
             candX = []; candY = [];
-            const step = allCandX.length / 3200;
-            for (let t = 0; t < 3200; t++) {
+            const step = allCandX.length / 3600;
+            for (let t = 0; t < 3600; t++) {
                 const idx = Math.floor(t * step);
                 candX.push(allCandX[idx]); candY.push(allCandY[idx]);
             }
         }
         const cLen = candX.length;
         const patchArea = (2 * P + 1) * (2 * P + 1);
-        const maxOff = patchArea;
-        const offDx = new Int8Array(maxOff), offDy = new Int8Array(maxOff);
-        const offR = new Uint8Array(maxOff), offG = new Uint8Array(maxOff), offB = new Uint8Array(maxOff);
-        const subIdx = new Int16Array(maxOff);
+        const offDx = new Int8Array(patchArea), offDy = new Int8Array(patchArea);
+        const offR = new Uint8Array(patchArea), offG = new Uint8Array(patchArea), offB = new Uint8Array(patchArea);
+        const subIdx = new Int16Array(patchArea);
         const lumaAt = i => 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+        const fillR2 = (P + 0.35) * (P + 0.35);
+        const innerR2 = (P - 1.4) * (P - 1.4);
 
         let guard = 0;
-        while (remaining > 0 && guard++ < 4500) {
-            // 1. Tìm điểm biên có độ ưu tiên Criminisi cao nhất: P(p) = C(p) * (D(p) + 0.08)
+        while (remaining > 0 && guard++ < 5000) {
             let bestX = -1, bestY = -1, bestPrio = -1, bestConf = 0;
             for (let y = bMinY; y <= bMaxY; y++) {
                 const row = y * W;
                 for (let x = bMinX; x <= bMaxX; x++) {
                     const i = row + x;
                     if (!hole[i]) continue;
-                    if (hole[i - 1] && hole[i + 1] && hole[i - W] && hole[i + W]) continue; // Không nằm trên viền biên
+                    if (hole[i - 1] && hole[i + 1] && hole[i - W] && hole[i + W]) continue;
 
-                    // Tính độ tin cậy C(p)
                     let cSum = 0;
                     for (let dy = -P; dy <= P; dy++) {
                         const r2 = (y + dy) * W + x;
@@ -231,13 +276,11 @@
                     }
                     const C = cSum / patchArea;
 
-                    // Pháp tuyến biên (nx, ny)
                     const nx = hole[i + 1] - hole[i - 1];
                     const ny = hole[i + W] - hole[i - W];
                     const nLen = Math.hypot(nx, ny) || 1;
                     const unx = nx / nLen, uny = ny / nLen;
 
-                    // Đường đẳng sáng (isophote) mạnh nhất từ các pixel đã biết xung quanh 3x3
                     let maxG2 = 0, igx = 0, igy = 0;
                     for (let dy = -1; dy <= 1; dy++) {
                         for (let dx = -1; dx <= 1; dx++) {
@@ -250,13 +293,12 @@
                         }
                     }
                     const D = Math.abs(-igy * unx + igx * uny) / 255;
-                    const prio = (C + 0.01) * (D + 0.08);
+                    const prio = (C + 0.01) * (D + 0.06);
                     if (prio > bestPrio) { bestPrio = prio; bestX = x; bestY = y; bestConf = C; }
                 }
             }
             if (bestX < 0) break;
 
-            // 2. Gom toàn bộ pixel đã biết trong khung (2P+1)x(2P+1) quanh bestP
             let kCount = 0, sCount = 0, sumPR = 0, sumPG = 0, sumPB = 0;
             for (let dy = -P; dy <= P; dy++) {
                 const ty = bestY + dy;
@@ -275,17 +317,17 @@
             if (!kCount) break;
             if (sCount < 6) { sCount = kCount; for (let k = 0; k < kCount; k++) subIdx[k] = k; }
 
-            // 3. Quét thô (stride-2) giữ Top 5 mảng nguồn khớp nhất (có ưu tiên nhẹ vùng gần)
-            const TOPK = 5;
+            // Quét thô: phạt lệch dọc (ddy) gấp 5 lần lệch ngang (ddx) để ưu tiên lấy mẫu cùng dải trời/sóng/bờ!
+            const TOPK = 6;
             const topX = new Int16Array(TOPK).fill(-1), topY = new Int16Array(TOPK).fill(-1);
             const topD = new Float64Array(TOPK).fill(1e18);
             let worstD = 1e18, worstSlot = 0;
-            const spWeight = 0.022 * sCount;
+            const spX = 0.012 * sCount, spY = 0.075 * sCount;
 
             for (let c = 0; c < cLen; c++) {
                 const sx = candX[c], sy = candY[c];
                 const ddx = sx - bestX, ddy = sy - bestY;
-                let dist = (ddx * ddx + ddy * ddy) * spWeight;
+                let dist = ddx * ddx * spX + ddy * ddy * spY;
                 if (dist >= worstD) continue;
                 for (let s = 0; s < sCount; s++) {
                     const k = subIdx[s];
@@ -301,9 +343,9 @@
                 }
             }
 
-            // 4. Tinh chỉnh chính xác từng pixel trong vùng 5x5 quanh Top 5 mảng khớp nhất
+            // Tinh chỉnh chính xác từng pixel quanh Top 6 mảng khớp nhất
             let bestSX = topX[0], bestSY = topY[0], bestFullD = 1e18;
-            const fullSpW = 0.018 * kCount;
+            const fSpX = 0.010 * kCount, fSpY = 0.065 * kCount;
             for (let j = 0; j < TOPK; j++) {
                 const bx = topX[j], by = topY[j];
                 if (bx < 0) continue;
@@ -314,7 +356,7 @@
                         const sx = bx + rx;
                         if (sx < PAD || sx >= W - PAD || !validCenter[sy * W + sx]) continue;
                         const ddx = sx - bestX, ddy = sy - bestY;
-                        let dist = (ddx * ddx + ddy * ddy) * fullSpW;
+                        let dist = ddx * ddx * fSpX + ddy * ddy * fSpY;
                         if (dist >= bestFullD) continue;
                         for (let k = 0; k < kCount; k++) {
                             const si = ((sy + offDy[k]) * W + (sx + offDx[k])) * 4;
@@ -328,37 +370,46 @@
             }
             if (bestSX < 0) break;
 
-            // 5. Cân nhẹ độ sáng/màu theo vùng tiếp giáp (giữ 100% độ sắc nét từng pixel gốc!)
             let sumQR = 0, sumQG = 0, sumQB = 0;
             for (let k = 0; k < kCount; k++) {
                 const si = ((bestSY + offDy[k]) * W + (bestSX + offDx[k])) * 4;
                 sumQR += data[si]; sumQG += data[si + 1]; sumQB += data[si + 2];
             }
-            const oR = Math.max(-18, Math.min(18, ((sumPR - sumQR) / kCount) * 0.55));
-            const oG = Math.max(-18, Math.min(18, ((sumPG - sumQG) / kCount) * 0.55));
-            const oB = Math.max(-18, Math.min(18, ((sumPB - sumQB) / kCount) * 0.55));
+            const oR = Math.max(-16, Math.min(16, ((sumPR - sumQR) / kCount) * 0.5));
+            const oG = Math.max(-16, Math.min(16, ((sumPG - sumQG) / kCount) * 0.5));
+            const oB = Math.max(-16, Math.min(16, ((sumPB - sumQB) / kCount) * 0.5));
 
-            // 6. Chép trực tiếp pixel sắc nét vào các điểm chưa lấp của khung bestP
+            // Chép theo vùng bo tròn (tránh góc vuông mosaic) + hòa nhẹ 30% mép chồng với mảng lân cận đã lấp
             let filled = 0;
             for (let dy = -P; dy <= P; dy++) {
                 const ty = bestY + dy, sy = bestSY + dy;
                 for (let dx = -P; dx <= P; dx++) {
+                    const r2 = dx * dx + dy * dy;
+                    if (r2 > fillR2) continue;
                     const tx = bestX + dx, ti = ty * W + tx;
+                    const si = (sy * W + (bestSX + dx)) * 4;
+                    const nr = Math.max(0, Math.min(255, Math.round(data[si] + oR)));
+                    const ng = Math.max(0, Math.min(255, Math.round(data[si + 1] + oG)));
+                    const nb = Math.max(0, Math.min(255, Math.round(data[si + 2] + oB)));
                     if (hole[ti]) {
-                        const si = (sy * W + (bestSX + dx)) * 4;
-                        data[ti * 4] = Math.max(0, Math.min(255, Math.round(data[si] + oR)));
-                        data[ti * 4 + 1] = Math.max(0, Math.min(255, Math.round(data[si + 1] + oG)));
-                        data[ti * 4 + 2] = Math.max(0, Math.min(255, Math.round(data[si + 2] + oB)));
-                        data[ti * 4 + 3] = 255;
+                        data[ti * 4] = nr; data[ti * 4 + 1] = ng; data[ti * 4 + 2] = nb; data[ti * 4 + 3] = 255;
                         hole[ti] = 0;
-                        conf[ti] = Math.max(0.15, bestConf);
+                        conf[ti] = Math.max(0.18, bestConf);
                         remaining--;
                         filled++;
+                    } else if (origHole[ti] && r2 >= innerR2) {
+                        // Làm tan đường nối giữa 2 mảng ghép kế nhau
+                        data[ti * 4] = Math.round(data[ti * 4] * 0.72 + nr * 0.28);
+                        data[ti * 4 + 1] = Math.round(data[ti * 4 + 1] * 0.72 + ng * 0.28);
+                        data[ti * 4 + 2] = Math.round(data[ti * 4 + 2] * 0.72 + nb * 0.28);
                     }
                 }
             }
             if (!filled) break;
         }
+
+        // Lượt cân sáng liền biên xóa sạch ranh giới sáng/tối
+        harmonizeBorderSeams(data, origHole, W, H);
 
         pix.putImageData(imgData, 0, 0);
         const out = document.createElement('canvas'); out.width = origW; out.height = origH;
@@ -371,7 +422,6 @@
         host._lamaAttached = true;
         const { state, $, mk, getView, ensureWC, pushUndo, markImageDirty, refreshEdit, setToolMode, getPx, toast } = host;
 
-        // 1. Chèn nút "✦ Xóa vật thể" ngay cạnh nút "✦ Edit chữ"
         const editTextBtn = $('p_tool-edittext');
         if (!editTextBtn) return;
         const eraseBtn = mk('button');
@@ -383,7 +433,6 @@
         editTextBtn.after(eraseBtn);
         eraseBtn.onclick = () => { eraseBtn.blur(); setToolMode('erase'); };
 
-        // 2. Chèn thanh tùy chọn #p_sub-erase vào trong #p_tool-subbar
         const subBar = $('p_tool-subbar');
         const subErase = mk('div');
         subErase.id = 'p_sub-erase';
@@ -414,7 +463,6 @@
         `;
         subBar.appendChild(subErase);
 
-        // 3. Chèn lớp mask đỏ bán trong suốt + lớp SVG preview riêng trong #p_canvas-wrap
         const wrap = $('p_canvas-wrap');
         const maskCanvas = mk('canvas');
         maskCanvas.id = 'p_erase-mask-canvas';
@@ -428,17 +476,9 @@
         wrap.appendChild(eraseSvg);
 
         const es = {
-            mode: 'brush',
-            brushSize: 28,
-            autoRun: true,
-            hasMask: false,
-            imgId: null,
-            busy: false,
-            drawing: false,
-            startPt: null,
-            curPt: null,
-            lastPt: null,
-            lassoPts: []
+            mode: 'brush', brushSize: 28, autoRun: true, hasMask: false,
+            imgId: null, busy: false, drawing: false,
+            startPt: null, curPt: null, lastPt: null, lassoPts: []
         };
 
         function blurCtrl() {
@@ -586,7 +626,7 @@
 
         const cv = $('p_editor-canvas');
         cv.addEventListener('mousedown', e => {
-            blurCtrl(); // Luôn trả focus về trang để Ctrl+Z / Ctrl+S ăn ngay lập tức
+            blurCtrl();
             if (state.toolMode !== 'erase' || es.busy) return;
             const v = getView();
             if (!v) return;
@@ -643,7 +683,6 @@
             es.lassoPts = [];
             es.startPt = null;
             drawEraseSvg(es.curPt);
-            // Tự động xóa ngay khi thả chuột (trừ khi đang dùng Tẩy vùng hoặc tắt "Tự xóa")
             if (added && es.autoRun && es.mode !== 'unmask' && es.hasMask) {
                 executeErase();
             }
@@ -674,16 +713,17 @@
             await new Promise(r => setTimeout(r, 18));
 
             try {
-                // Giãn nhẹ vùng mask 2px để ăn hết viền bóng mờ quanh vật thể
                 const dilC = mk('canvas'); dilC.width = W; dilC.height = H;
                 const dilX = dilC.getContext('2d');
                 for (const [ox, oy] of [[0,0],[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,-1],[-1,1],[1,1]]) {
                     dilX.drawImage(maskCanvas, ox, oy);
                 }
                 const mw = maxX - minX + 1, mh = maxY - minY + 1;
-                const pad = Math.max(72, Math.round(Math.max(mw, mh) * 1.15));
-                const cx = Math.max(0, minX - pad), cy = Math.max(0, minY - pad);
-                const cr = Math.min(W, maxX + 1 + pad), cb = Math.min(H, maxY + 1 + pad);
+                // Đệm ngang rộng để lấy nhiều nền 2 bên, đệm dọc gọn để không bị ép thu nhỏ ảnh cao!
+                const padX = Math.max(96, Math.round(mw * 1.45));
+                const padY = Math.max(48, Math.round(Math.min(mh * 0.4, 120)));
+                const cx = Math.max(0, minX - padX), cy = Math.max(0, minY - padY);
+                const cr = Math.min(W, maxX + 1 + padX), cb = Math.min(H, maxY + 1 + padY);
                 const cropW = cr - cx, cropH = cb - cy;
 
                 const baseCanvas = ensureWC(v);
@@ -696,8 +736,7 @@
                 if (engine === 'smooth') {
                     filledCrop = runSmoothOffline(srcCrop, mskCrop);
                 } else {
-                    // Xử lý 1:1 sắc nét cho hầu hết vật thể (chỉ thu nhỏ nhẹ nếu vùng ngữ cảnh > 480px)
-                    const maxDim = 480;
+                    const maxDim = 640;
                     const scale = Math.min(1, maxDim / Math.max(cropW, cropH));
                     if (scale < 0.99) {
                         const rw = Math.max(40, Math.round(cropW * scale)), rh = Math.max(40, Math.round(cropH * scale));
@@ -714,11 +753,10 @@
                     }
                 }
 
-                // Ghép mép thật mảnh (1.2px) để giữ 100% độ sắc nét và không tạo viền mờ quanh vùng xóa
                 const alphaC = mk('canvas'); alphaC.width = cropW; alphaC.height = cropH;
                 const ax = alphaC.getContext('2d');
                 ax.save();
-                if ('filter' in ax) ax.filter = 'blur(1.2px)';
+                if ('filter' in ax) ax.filter = 'blur(1.4px)';
                 ax.drawImage(mskCrop, 0, 0);
                 ax.restore();
 
@@ -747,7 +785,6 @@
 
         $('p_erase-run').onclick = () => { blurCtrl(); executeErase(); };
 
-        // Bắt phím Enter/Esc và cứu Ctrl+Z / Ctrl+Y kể cả khi focus đang kẹt ở thanh trượt hay ô chọn
         window.addEventListener('keydown', e => {
             if (typeof SuiteCoordinator !== 'undefined' && SuiteCoordinator.activeTool !== 'patcher') return;
             const ae = document.activeElement, tag = ae?.tagName;
